@@ -374,11 +374,20 @@
             <span>카카오로 1초 만에 파트너 시작하기</span>
           </button>
 
-          <div id="kakao-partner-session" hidden style="margin-top:14px;padding:12px 14px;border:1px solid #fef08a;background:#fefce8;border-radius:10px;font-size:0.86rem;color:#854d0e;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div id="kakao-partner-session" style="display:none;margin-top:14px;padding:12px 14px;border:1px solid #fef08a;background:#fefce8;border-radius:10px;font-size:0.86rem;color:#854d0e;justify-content:space-between;align-items:center;gap:8px;">
             <span>카카오 로그인 완료: <strong id="kakao-partner-name"></strong></span>
             <button type="button" id="btn-kakao-partner-logout" style="background:none;border:none;color:#64748b;text-decoration:underline;cursor:pointer;font-size:0.8rem;">로그아웃</button>
           </div>
           <p id="ps-msg" aria-live="polite" style="margin-top:10px;"></p>
+
+          <!-- 카카오 팝업 차단/설정 오류 시 즉시 대체 간편 시작 (숨김 → 오류 시 자동 표시) -->
+          <div id="fallback-quick-join" style="display:none;margin-top:12px;padding:14px;border:1px solid #e5e5e5;border-radius:10px;background:#ffffff;">
+            <div style="font-size:0.82rem;font-weight:800;color:#111111;margin-bottom:8px;">카카오 연결 오류 시 즉시 임시 시작 (성함만 입력)</div>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="fb-name" placeholder="성함 또는 닉네임" style="flex:1;height:38px;padding:0 10px;border:1px solid #d4d4d4;border-radius:8px;font-size:0.86rem;">
+              <button type="button" id="btn-fb-join" style="height:38px;padding:0 14px;background:#111111;color:#ffffff;border:none;border-radius:8px;font-size:0.84rem;font-weight:800;cursor:pointer;white-space:nowrap;">즉시 코드 발급</button>
+            </div>
+          </div>
           <p style="margin:12px 0 0;font-size:0.8rem;color:var(--muted);">
             ※ 휴대폰 번호 및 상세 정산 정보는 가입 후 관리자 페이지에서 추가로 등록·관리할 수 있습니다.
           </p>
@@ -389,9 +398,9 @@
           <h2>내 파트너 키트 <span id="kit-mode-badge" style="font-size:0.78rem;font-weight:800;color:#0d9488;vertical-align:middle;">(발급 예시 미리보기)</span></h2>
           <p class="desc" id="kit-guide-desc">왼쪽에서 <strong>카카오 로그인</strong>하시면 아래 예시가 내 Dr.119 코드·추천 링크·실물 QR로 즉시 전환됩니다.</p>
 
-          <div id="my-qr-result" class="sticker-box" style="margin-top:10px;text-align:left;">
+          <div id="my-qr-result" class="sticker-box" style="margin-top:10px;text-align:left;background:#fee500;border-color:#191919;">
             <!-- 1. 실물 영업 명함 미리보기 (90x50mm 비율) -->
-            <div style="font-size:0.76rem;font-weight:800;color:#64748b;margin-bottom:6px;">① 실물 영업 명함 예시 (90×50mm)</div>
+            <div style="font-size:0.78rem;font-weight:800;color:#191919;margin-bottom:6px;">① 실물 영업 명함 예시 (90×50mm)</div>
             <div style="border:1.5px solid #111111;border-radius:10px;padding:14px 16px;background:#ffffff;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;box-shadow:0 4px 14px rgba(0,0,0,0.06);">
               <div style="min-width:0;">
                 <div style="font-size:0.7rem;font-weight:800;color:#ea1917;margin-bottom:2px;">모든 초음파 세척기 실비 수리 · 주방·인테리어</div>
@@ -427,7 +436,7 @@
               </select>
             </div>
 
-            <button type="button" id="btn-copy-my-kakao" class="btn-kakao" disabled style="opacity:0.55;">카톡 추천 링크·문구 복사</button>
+            <button type="button" id="btn-copy-my-kakao" class="btn-kakao" disabled style="opacity:0.55;background:#191919;color:#fee500;">카톡 추천 링크·문구 복사</button>
             <button type="button" id="btn-print-my-qr" class="btn-outline" disabled style="opacity:0.55;">내 QR 스티커 즉시 인쇄</button>
             <button type="button" id="btn-request-card" class="btn-outline" disabled style="opacity:0.55;border-color:#ea1917;color:#ea1917;">선택한 명함·도무송/스티커 제작 신청</button>
             <button type="button" id="btn-copy-invite" class="btn-outline" disabled style="opacity:0.55;">신규 파트너 초대 링크 복사 (후원인 자동 지정)</button>
@@ -482,7 +491,10 @@
         document.getElementById('my-qr-img').src = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(url);
         document.getElementById('kit-guide-desc').textContent = '카카오 로그인 완료! 지금 바로 실물 QR 발급, 추천 링크 복사, 명함·유포지/경제형 스티커 신청을 이용하실 수 있습니다.';
         document.getElementById('kakao-partner-name').textContent = rec.name + ' (' + rec.agent_code + ')';
-        document.getElementById('kakao-partner-session').hidden = false;
+        var sessBar = document.getElementById('kakao-partner-session');
+        if (sessBar) sessBar.style.display = 'flex';
+        var fbBox = document.getElementById('fallback-quick-join');
+        if (fbBox) fbBox.style.display = 'none';
         actionBtns.forEach(function (id) {
           var b = document.getElementById(id);
           if (b) { b.disabled = false; b.style.opacity = '1'; }
@@ -531,9 +543,11 @@
 
       document.getElementById('btn-kakao-partner-login').addEventListener('click', function () {
         var msg = document.getElementById('ps-msg');
+        var fbBox = document.getElementById('fallback-quick-join');
         if (!window.Kakao || !window.__DR119_KAKAO_KEY__) {
           msg.className = 'msg-err';
-          msg.textContent = '카카오 SDK를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+          msg.textContent = '카카오 SDK 로드 실패 — 아래에서 성함만 입력해 즉시 코드를 발급받으실 수 있습니다.';
+          if (fbBox) fbBox.style.display = 'block';
           return;
         }
         try {
@@ -548,30 +562,54 @@
                   var kp = res && res.kakao_account && res.kakao_account.phone_number ? res.kakao_account.phone_number.replace(/^\+82\s?/, '0') : '';
                   upsertKakaoPartner(kid, nick, kp);
                 },
-                fail: function () {
+                fail: function (err) {
+                  var detail = (err && (err.msg || err.error_description || err.code)) ? ' (' + (err.msg || err.error_description || err.code) + ')' : '';
                   msg.className = 'msg-err';
-                  msg.textContent = '카카오 프로필 정보를 가져오지 못했습니다. 카카오 디벨로퍼스 동의항목을 확인해 주세요.';
+                  msg.textContent = '카카오 프로필 조회 실패' + detail + ' — 아래에서 바로 시작하실 수 있습니다.';
+                  if (fbBox) fbBox.style.display = 'block';
                 }
               });
             },
-            fail: function () {
+            fail: function (err) {
+              var detail = (err && (err.error_description || err.error || err.msg)) ? ' (' + (err.error_description || err.error || err.msg) + ')' : '';
               msg.className = 'msg-err';
-              msg.textContent = '카카오 로그인 연결에 실패했습니다. 카카오 디벨로퍼스 JavaScript SDK 도메인(https://dr119.org) 설정을 확인해 주세요.';
+              msg.textContent = '카카오 로그인 오류' + detail + ' — 카카오 디벨로퍼스 JavaScript SDK 도메인(https://dr119.org) 및 로그인 ON을 확인해 주세요.';
+              if (fbBox) fbBox.style.display = 'block';
             }
           });
         } catch (err) {
           msg.className = 'msg-err';
           msg.textContent = '카카오 로그인 오류: ' + err.message;
+          if (fbBox) fbBox.style.display = 'block';
         }
+      });
+
+      document.getElementById('btn-fb-join').addEventListener('click', function () {
+        var name = (document.getElementById('fb-name').value || '').trim();
+        if (!name) { alert('성함 또는 닉네임을 입력해 주세요.'); return; }
+        upsertKakaoPartner(Date.now(), name, '');
       });
 
       document.getElementById('btn-kakao-partner-logout').addEventListener('click', function () {
         try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        if (window.Kakao && window.Kakao.Auth && window.Kakao.Auth.getAccessToken && window.Kakao.Auth.getAccessToken()) {
+          try { window.Kakao.Auth.logout(); } catch (e) {}
+        }
         currentPartner = null;
-        document.getElementById('kakao-partner-session').hidden = true;
+        var sessBar = document.getElementById('kakao-partner-session');
+        if (sessBar) sessBar.style.display = 'none';
+        var badge = document.getElementById('kit-mode-badge');
+        if (badge) badge.textContent = '(발급 예시 미리보기)';
+        var cName = document.getElementById('card-preview-name');
+        if (cName) cName.textContent = '홍길동 파트너';
+        var cCode = document.getElementById('card-preview-code');
+        if (cCode) cCode.textContent = 'DR119-SAMPLE';
         document.getElementById('my-code-txt').textContent = '카카오 로그인 시 즉시 발급';
-        document.getElementById('my-link-txt').textContent = 'https://dr119.org/?agent_id=로그인후발급';
+        document.getElementById('my-link-txt').textContent = 'https://dr119.org/?agent_id=DR119-SAMPLE';
         document.getElementById('my-status-txt').textContent = '';
+        document.getElementById('my-qr-img').src = 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=https%3A%2F%2Fdr119.org%2F%3Fagent_id%3DDR119-SAMPLE';
+        var msg = document.getElementById('ps-msg');
+        if (msg) { msg.className = 'msg-ok'; msg.textContent = '로그아웃되었습니다.'; }
         actionBtns.forEach(function (id) {
           var b = document.getElementById(id);
           if (b) { b.disabled = true; b.style.opacity = '0.55'; }
