@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>내 평생 수익 현황 &amp; 파트너 커뮤니티 | Dr.119</title>
+  <link rel="icon" type="image/svg+xml" href="icons/dr119-logo.svg">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <style>
+    :root { --ink:#111111; --soft:#444444; --muted:#6b7280; --line:#e5e5e5; --red:#ea1917; --teal:#0d9488; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#ffffff; color:var(--ink); font-family:"Pretendard",-apple-system,sans-serif; line-height:1.55; }
+    .wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+    header { position:sticky; top:0; z-index:40; background:rgba(255,255,255,0.96); border-bottom:1px solid var(--line); }
+    .h-inner { display:flex; align-items:center; justify-content:space-between; height:60px; gap:12px; }
+    .brand { display:inline-flex; align-items:center; gap:8px; text-decoration:none; color:var(--ink); font-weight:900; font-size:1.15rem; }
+    .brand strong { color:var(--red); }
+    .nav-links { display:flex; gap:10px; align-items:center; }
+    .nav-links a { font-size:0.84rem; font-weight:700; text-decoration:none; color:var(--ink); padding:6px 12px; border:1px solid #d4d4d4; border-radius:999px; }
+    .nav-links a.primary { background:var(--red); color:#fff; border-color:var(--red); }
+
+    .sec { padding:36px 0; border-bottom:1px solid var(--line); }
+    h1 { margin:0 0 6px; font-size:clamp(1.45rem,2.6vw,2rem); font-weight:900; letter-spacing:-0.03em; }
+    h2 { margin:0 0 12px; font-size:1.25rem; font-weight:900; letter-spacing:-0.02em; }
+    .sub { margin:0 0 20px; font-size:0.9rem; color:var(--muted); }
+
+    .kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+    @media (max-width:780px){ .kpi-grid { grid-template-columns:repeat(2,1fr); } }
+    .kpi { border-top:2px solid var(--ink); padding-top:12px; }
+    .kpi.accent { border-top:3px solid var(--red); }
+    .kpi-lbl { font-size:0.78rem; font-weight:700; color:var(--muted); }
+    .kpi-val { font-size:1.45rem; font-weight:900; margin-top:4px; }
+    .kpi.accent .kpi-val { color:var(--red); }
+
+    table { width:100%; border-collapse:collapse; font-size:0.86rem; }
+    th, td { text-align:left; padding:11px 8px; border-bottom:1px solid var(--line); }
+    th { font-weight:800; color:var(--muted); font-size:0.8rem; }
+    td.num, th.num { text-align:right; }
+
+    .comm-grid { display:grid; grid-template-columns:0.9fr 1.1fr; gap:32px; align-items:start; }
+    @media (max-width:860px){ .comm-grid { grid-template-columns:1fr; } }
+    .field { margin-bottom:12px; }
+    .field label { display:block; font-size:0.82rem; font-weight:800; margin-bottom:4px; }
+    .field input, .field select, .field textarea { width:100%; padding:10px 12px; border:1px solid #d4d4d4; border-radius:8px; font-family:inherit; font-size:0.88rem; }
+    .btn-red { width:100%; height:44px; border:none; border-radius:999px; background:var(--red); color:#fff; font-weight:800; font-size:0.92rem; cursor:pointer; }
+    .post-item { border-top:1px solid var(--line); padding:14px 0; }
+    .post-badge { display:inline-block; font-size:0.72rem; font-weight:800; padding:2px 7px; border-radius:4px; background:#fef2f2; color:var(--red); margin-right:6px; }
+    .post-badge.qna { background:#f0fdfa; color:var(--teal); }
+    .admin-reply { margin-top:8px; padding:8px 12px; border-left:3px solid var(--teal); background:#f8fafc; font-size:0.82rem; color:#334155; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap h-inner">
+      <a href="index.html" class="brand">
+        <img src="icons/dr119-logo.svg" alt="Dr.119" width="26" height="26">
+        <span>Dr.<strong>119</strong> 파트너 허브</span>
+      </a>
+      <div class="nav-links">
+        <a href="partner-apply.html">내 QR·명함·스티커</a>
+        <a href="index.html">수리 접수처</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- 1. 내 수익 쉐어링 대시보드 -->
+    <section class="sec">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h1>내 평생 수익 · 품목별 매출 현황</h1>
+          <p class="sub" id="hub-user-sub">카카오 로그인한 파트너님의 추천 코드 기준 총 매출과 품목별 수익 쉐어링 현황입니다.</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" id="hub-code-filter" placeholder="파트너 코드 (예: SEOUL_01)" style="height:38px;padding:0 12px;border:1px solid #d4d4d4;border-radius:8px;font-size:0.86rem;font-weight:700;text-transform:uppercase;">
+          <button type="button" id="btn-hub-load" style="height:38px;padding:0 16px;background:#111;color:#fff;border:none;border-radius:8px;font-weight:800;cursor:pointer;">조회</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="hub-kpis"></div>
+
+      <h2>품목군별 매출 · 수익 쉐어링 집계 (추가 거래마다 1년 자동 연장)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>사업 품목군</th>
+              <th class="num">발생 건수</th>
+              <th class="num">총 매출액</th>
+              <th class="num">적용 배분율</th>
+              <th class="num">내 수익 쉐어링</th>
+            </tr>
+          </thead>
+          <tbody id="hub-cat-tbody"></tbody>
+        </table>
+      </div>
+
+      <h2 style="margin-top:32px;">내가 초대한 후원 파트너 현황</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>가입일</th><th>파트너명</th><th>활동 트랙</th><th>파트너 코드</th><th>지역</th><th>상태</th></tr>
+          </thead>
+          <tbody id="hub-downline-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. 파트너 전용 품목 제안 & 본사 관리자 소통 커뮤니티 -->
+    <section class="sec" id="community" style="border-bottom:none;">
+      <h1>파트너 품목 제안 · 본사 소통 커뮤니티</h1>
+      <p class="sub">현장에서 식당·고객이 자주 찾는 추가 제휴 품목(세제·꽃배달·설비·마케팅 등)을 제안하거나 본사 관리자와 직접 소통하세요.</p>
+
+      <div class="comm-grid">
+        <form id="comm-form" style="border-top:3px solid var(--red);padding-top:16px;">
+          <h2>새 제안 · 문의 작성</h2>
+          <div class="field">
+            <label for="cm-type">구분</label>
+            <select id="cm-type">
+              <option value="ITEM_SUGGEST">신규 제휴 품목 추가 제안 (예: 꽃배달, 주방용품, 식자재 등)</option>
+              <option value="ADMIN_QNA">본사 관리자 소통 · 영업/정산 문의</option>
+              <option value="FIELD_TIP">현장 스티커·영업 노하우 공유</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cm-author">작성자 (파트너명 / 코드)</label>
+            <input type="text" id="cm-author" placeholder="예: 홍길동 파트너" required>
+          </div>
+          <div class="field">
+            <label for="cm-title">제목 *</label>
+            <input type="text" id="cm-title" placeholder="예: 개업 화환·꽃배달 제휴 품목 수익율 문의 및 제안" required>
+          </div>
+          <div class="field">
+            <label for="cm-body">상세 내용 *</label>
+            <textarea id="cm-body" rows="4" placeholder="추가 희망 품목, 현장 고객 요청사항, 관리자 전달 내용을 적어주세요." required></textarea>
+          </div>
+          <button type="submit" class="btn-red">커뮤니티 등록하기</button>
+        </form>
+
+        <div>
+          <h2>등록된 품목 제안 · 소통 목록</h2>
+          <div id="comm-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="dr119-core.js"></script>
+  <script>
+    (function () {
+      var D = window.Dr119;
+      var COMM_KEY = 'dr119_partner_community';
+      var LEADS_KEY = 'dr119_partner_leads';
+      var SESSION_KEY = 'dr119_partner_kakao_session';
+
+      var codeInput = document.getElementById('hub-code-filter');
+      var authorInput = document.getElementById('cm-author');
+      try {
+        var sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        if (sess && sess.agent_code) {
+          codeInput.value = sess.agent_code;
+          authorInput.value = sess.name + ' (' + sess.agent_code + ')';
+          document.getElementById('hub-user-sub').textContent = sess.name + '님 (' + sess.agent_code + ')의 실시간 추천 매출 및 품목별 수익 쉐어링 현황입니다.';
+        }
+      } catch (e) {}
+
+      function loadDashboard() {
+        var code = D.sanitizeAgentId(codeInput.value) || '';
+        Promise.all([
+          D.api.listOrders(),
+          D.api.getAffiliateSales(code || undefined)
+        ]).then(function (res) {
+          var orders = (res[0] || []).filter(function (o) { return !code || (o.attribution && o.attribution.agent_id === code); });
+          var sales = res[1] || [];
+
+          var buckets = [
+            { name: '초음파 세척기 수리 · 구매', count: orders.length, sales: orders.reduce(function (s, o) { return s + (o.settlement ? o.settlement.fixed_price : 0); }, 0), rate: '별도 공임·3~5%', share: orders.reduce(function (s, o) { return s + (o.settlement ? o.settlement.labor_fee : 0); }, 0) },
+            { name: '주방 명품 기기 · 친환경 세제', count: 0, sales: 0, rate: '10~15%', share: 0 },
+            { name: '상업용 · 개인 주거 인테리어 설계', count: 0, sales: 0, rate: '협의 배분', share: 0 },
+            { name: '음식점 · 매장 마케팅 의뢰', count: 0, sales: 0, rate: '협의 배분', share: 0 },
+            { name: '전국 꽃배달 서비스 (화환·축하)', count: 0, sales: 0, rate: '제휴 배분', share: 0 }
+          ];
+          sales.forEach(function (s) {
+            var n = String(s.product_name || '');
+            var idx = /인테리어/.test(n) ? 2 : (/마케팅/.test(n) ? 3 : (/꽃배달|화환/.test(n) ? 4 : 1));
+            buckets[idx].count += 1;
+            buckets[idx].sales += Number(s.sale_amount) || 0;
+            buckets[idx].share += Number(s.commission_amount) || 0;
+          });
+
+          var totalSales = buckets.reduce(function (a, b) { return a + b.sales; }, 0);
+          var totalShare = buckets.reduce(function (a, b) { return a + b.share; }, 0);
+          var totalCnt = buckets.reduce(function (a, b) { return a + b.count; }, 0);
+
+          var leads = [];
+          try { leads = JSON.parse(localStorage.getItem(LEADS_KEY) || '[]'); } catch (e) {}
+          var downline = code ? leads.filter(function (l) { return l.sponsor_code === code; }) : [];
+
+          document.getElementById('hub-kpis').innerHTML =
+            '<div class="kpi accent"><div class="kpi-lbl">누적 수익 쉐어링</div><div class="kpi-val">' + D.formatKRW(totalShare) + '</div></div>' +
+            '<div class="kpi"><div class="kpi-lbl">추천 총 매출</div><div class="kpi-val">' + D.formatKRW(totalSales) + '</div></div>' +
+            '<div class="kpi"><div class="kpi-lbl">추천 거래 건수</div><div class="kpi-val">' + totalCnt + '건</div></div>' +
+            '<div class="kpi"><div class="kpi-lbl">내 초대 후원 파트너</div><div class="kpi-val">' + downline.length + '명</div></div>';
+
+          document.getElementById('hub-cat-tbody').innerHTML = buckets.map(function (b) {
+            return '<tr><td><strong>' + D.escapeHTML(b.name) + '</strong></td>' +
+              '<td class="num">' + b.count + '건</td>' +
+              '<td class="num">' + D.formatKRW(b.sales) + '</td>' +
+              '<td class="num">' + D.escapeHTML(b.rate) + '</td>' +
+              '<td class="num"><strong style="color:#ea1917;">' + D.formatKRW(b.share) + '</strong></td></tr>';
+          }).join('');
+
+          var dBody = document.getElementById('hub-downline-tbody');
+          dBody.innerHTML = downline.length ? downline.map(function (d) {
+            return '<tr><td>' + (d.created_at ? d.created_at.slice(0, 10) : '-') + '</td><td><strong>' + D.escapeHTML(d.name) + '</strong></td><td>' + D.escapeHTML(d.role_label || d.role) + '</td><td>' + D.escapeHTML(d.agent_code || '-') + '</td><td>' + D.escapeHTML(d.region || '-') + '</td><td>' + D.escapeHTML(d.training_status || '-') + '</td></tr>';
+          }).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:18px;">아직 초대한 후원 파트너가 없습니다. 내 QR·명함 페이지에서 초대 링크를 공유해 보세요.</td></tr>';
+        });
+      }
+
+      function renderCommunity() {
+        var posts = [];
+        try { posts = JSON.parse(localStorage.getItem(COMM_KEY) || '[]'); } catch (e) {}
+        var el = document.getElementById('comm-list');
+        if (!posts.length) {
+          el.innerHTML = '<p style="color:#64748b;font-size:0.88rem;padding:20px 0;">아직 등록된 제안·소통 글이 없습니다. 왼쪽 폼에서 첫 품목 제안이나 문의를 남겨주세요.</p>';
+          return;
+        }
+        var labelMap = { ITEM_SUGGEST: '품목 제안', ADMIN_QNA: '관리자 소통', FIELD_TIP: '영업 노하우' };
+        el.innerHTML = posts.map(function (p) {
+          return '<article class="post-item">' +
+            '<div style="margin-bottom:4px;">' +
+              '<span class="post-badge ' + (p.type === 'ADMIN_QNA' ? 'qna' : '') + '">' + D.escapeHTML(labelMap[p.type] || p.type) + '</span>' +
+              '<strong>' + D.escapeHTML(p.title) + '</strong>' +
+            '</div>' +
+            '<p style="margin:4px 0 6px;font-size:0.86rem;color:#333;white-space:pre-wrap;">' + D.escapeHTML(p.body) + '</p>' +
+            '<div style="font-size:0.76rem;color:#64748b;">작성: ' + D.escapeHTML(p.author) + ' · ' + (p.created_at ? p.created_at.slice(0, 16).replace('T', ' ') : '') + '</div>' +
+            (p.admin_reply ? '<div class="admin-reply"><strong>본사 관리자 답변:</strong> ' + D.escapeHTML(p.admin_reply) + '</div>' : '') +
+          '</article>';
+        }).join('');
+      }
+
+      document.getElementById('comm-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var post = {
+          id: 'POST-' + Date.now().toString(36).toUpperCase(),
+          type: document.getElementById('cm-type').value,
+          author: document.getElementById('cm-author').value.trim(),
+          title: document.getElementById('cm-title').value.trim(),
+          body: document.getElementById('cm-body').value.trim(),
+          admin_reply: '',
+          created_at: new Date().toISOString()
+        };
+        if (!post.author || !post.title || !post.body) return;
+        var posts = [];
+        try { posts = JSON.parse(localStorage.getItem(COMM_KEY) || '[]'); } catch (err) {}
+        posts.unshift(post);
+        try { localStorage.setItem(COMM_KEY, JSON.stringify(posts)); } catch (err) {}
+        document.getElementById('cm-title').value = '';
+        document.getElementById('cm-body').value = '';
+        renderCommunity();
+      });
+
+      document.getElementById('btn-hub-load').addEventListener('click', loadDashboard);
+      loadDashboard();
+      renderCommunity();
+    })();
+  </script>
+</body>
+</html>
