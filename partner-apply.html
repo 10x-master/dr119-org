@@ -379,25 +379,51 @@
           </p>
         </div>
 
-        <!-- 우측: 로그인 즉시 한눈에 보는 내 Dr.119 코드 · 추천 링크 · 실물 QR · 명함 신청 -->
+        <!-- 우측: 로그인 전 실물 명함·QR 예시 프리뷰 → 로그인 후 내 맞춤 키트 즉시 전환 -->
         <div class="side-panel">
-          <h2>내 파트너 키트 (코드 · 링크 · QR · 명함)</h2>
-          <p class="desc" id="kit-guide-desc">왼쪽에서 <strong>카카오 로그인</strong>을 완료하시면 내 Dr.119 코드, 추천 링크, 실물 QR 스티커, 명함 신청이 바로 활성화됩니다.</p>
+          <h2>내 파트너 키트 <span id="kit-mode-badge" style="font-size:0.78rem;font-weight:800;color:#0d9488;vertical-align:middle;">(발급 예시 미리보기)</span></h2>
+          <p class="desc" id="kit-guide-desc">왼쪽에서 <strong>카카오 로그인</strong>하시면 아래 예시가 내 Dr.119 코드·추천 링크·실물 QR로 즉시 전환됩니다.</p>
 
-          <div id="my-qr-result" class="sticker-box" style="margin-top:10px;">
-            <div style="font-size:0.74rem;font-weight:800;color:#ea1917;">모든 초음파 세척기 긴급 AS</div>
-            <div style="font-size:1.15rem;font-weight:900;margin:2px 0 10px;">Dr.<span style="color:#ea1917;">119</span></div>
-            <img id="my-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Fdr119.org" alt="내 전용 실물 QR 스티커" width="148" height="148" style="display:block;margin:0 auto 10px;border:1px solid #e5e5e5;border-radius:6px;padding:4px;">
+          <div id="my-qr-result" class="sticker-box" style="margin-top:10px;text-align:left;">
+            <!-- 1. 실물 영업 명함 미리보기 (90x50mm 비율) -->
+            <div style="font-size:0.76rem;font-weight:800;color:#64748b;margin-bottom:6px;">① 실물 영업 명함 예시 (90×50mm)</div>
+            <div style="border:1.5px solid #111111;border-radius:10px;padding:14px 16px;background:#ffffff;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;box-shadow:0 4px 14px rgba(0,0,0,0.06);">
+              <div style="min-width:0;">
+                <div style="font-size:0.7rem;font-weight:800;color:#ea1917;margin-bottom:2px;">모든 초음파 세척기 실비 수리 · 주방·인테리어</div>
+                <div style="font-size:1.05rem;font-weight:900;color:#111111;letter-spacing:-0.03em;">Dr.<span style="color:#ea1917;">119</span> <span id="card-preview-name" style="font-size:0.86rem;font-weight:700;color:#333333;">홍길동 파트너</span></div>
+                <div style="font-size:0.74rem;color:#555555;margin-top:6px;line-height:1.45;">
+                  대표번호 1661-0783 · 기술자문 (주)탑소닉<br>
+                  파트너 코드: <strong id="card-preview-code" style="color:#ea1917;">DR119-SAMPLE</strong>
+                </div>
+              </div>
+              <div style="text-align:center;flex-shrink:0;">
+                <img id="my-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=https%3A%2F%2Fdr119.org%2F%3Fagent_id%3DDR119-SAMPLE" alt="내 전용 실물 QR 스티커" width="76" height="76" style="display:block;border:1px solid #e5e5e5;border-radius:6px;padding:3px;background:#ffffff;">
+                <span style="font-size:0.64rem;font-weight:800;color:#111111;">10초 수리 접수</span>
+              </div>
+            </div>
 
-            <div style="text-align:left;border-top:1px solid #e5e5e5;padding-top:10px;margin-top:6px;font-size:0.84rem;display:flex;flex-direction:column;gap:6px;">
+            <!-- 2. QR 코드 · 추천 링크 정보 -->
+            <div style="border-top:1px solid #e5e5e5;padding-top:10px;font-size:0.84rem;display:flex;flex-direction:column;gap:6px;">
               <div><strong>Dr.119 코드:</strong> <span id="my-code-txt" style="color:#ea1917;font-weight:900;">카카오 로그인 시 즉시 발급</span></div>
-              <div><strong>내 추천 링크:</strong><br><span id="my-link-txt" style="font-family:ui-monospace,monospace;font-size:0.78rem;color:#0f766e;word-break:break-all;">https://dr119.org/?agent_id=로그인후발급</span></div>
+              <div><strong>QR 추천 링크:</strong><br><span id="my-link-txt" style="font-family:ui-monospace,monospace;font-size:0.78rem;color:#0f766e;word-break:break-all;">https://dr119.org/?agent_id=DR119-SAMPLE</span></div>
               <div id="my-status-txt" style="font-size:0.78rem;color:#64748b;"></div>
             </div>
 
+            <!-- 3. 명함 · 유포지(방수) · 경제형(일반/감열) 스티커 신청 옵션 -->
+            <div style="border-top:1px solid #e5e5e5;margin-top:12px;padding-top:12px;">
+              <label for="kit-print-type" style="display:block;font-size:0.8rem;font-weight:800;color:#111111;margin-bottom:6px;">② 실물 명함 · 스티커 제작 신청 종류 선택</label>
+              <select id="kit-print-type" style="width:100%;height:38px;padding:0 10px;border:1px solid #d4d4d4;border-radius:8px;font-size:0.82rem;font-family:inherit;background:#ffffff;margin-bottom:8px;">
+                <option value="CARD_90x50">영업 명함 (90×50mm · 기본형)</option>
+                <option value="YUPO_CARD_90x50">유포지 방수 스티커 — 명함 사이즈 (90×50mm · 물/기름 방수)</option>
+                <option value="YUPO_MINI_45x45">유포지 방수 스티커 — 소형 QR 전용 (45×45mm · 기기 부착용)</option>
+                <option value="ECONOMY_STICKER_CARD">경제형 일반/강접 스티커 — 명함 사이즈 (저비용 대량 배포)</option>
+                <option value="ECONOMY_STICKER_MINI">경제형 일반/강접 스티커 — 소형 QR 전용 (초저비용 배포)</option>
+              </select>
+            </div>
+
             <button type="button" id="btn-copy-my-kakao" class="btn-kakao" disabled style="opacity:0.55;">카톡 추천 링크·문구 복사</button>
-            <button type="button" id="btn-print-my-qr" class="btn-outline" disabled style="opacity:0.55;">실물 QR 스티커 즉시 발급(인쇄)</button>
-            <button type="button" id="btn-request-card" class="btn-outline" disabled style="opacity:0.55;border-color:#ea1917;color:#ea1917;">영업 명함 신청하기 (관리자 접수)</button>
+            <button type="button" id="btn-print-my-qr" class="btn-outline" disabled style="opacity:0.55;">내 QR 스티커 즉시 인쇄</button>
+            <button type="button" id="btn-request-card" class="btn-outline" disabled style="opacity:0.55;border-color:#ea1917;color:#ea1917;">선택한 명함·스티커 제작 신청 (관리자 접수)</button>
             <button type="button" id="btn-copy-invite" class="btn-outline" disabled style="opacity:0.55;">신규 파트너 초대 링크 복사 (후원인 자동 지정)</button>
           </div>
         </div>
@@ -439,9 +465,15 @@
         var url = 'https://dr119.org/?agent_id=' + encodeURIComponent(rec.agent_code);
         document.getElementById('my-code-txt').textContent = rec.agent_code;
         document.getElementById('my-link-txt').textContent = url;
+        var badge = document.getElementById('kit-mode-badge');
+        if (badge) badge.textContent = '(내 전용 발급 완료)';
+        var cName = document.getElementById('card-preview-name');
+        if (cName) cName.textContent = rec.name + ' 파트너';
+        var cCode = document.getElementById('card-preview-code');
+        if (cCode) cCode.textContent = rec.agent_code;
         document.getElementById('my-status-txt').textContent = rec.name + '님 · 상태: ' + (rec.training_status || '승인 대기') + (rec.sponsor_code ? ' · 후원인: ' + rec.sponsor_code : '');
         document.getElementById('my-qr-img').src = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(url);
-        document.getElementById('kit-guide-desc').textContent = '카카오 로그인 완료! 지금 바로 실물 QR 발급, 추천 링크 복사, 영업 명함 신청을 이용하실 수 있습니다.';
+        document.getElementById('kit-guide-desc').textContent = '카카오 로그인 완료! 지금 바로 실물 QR 발급, 추천 링크 복사, 명함·유포지/경제형 스티커 신청을 이용하실 수 있습니다.';
         document.getElementById('kakao-partner-name').textContent = rec.name + ' (' + rec.agent_code + ')';
         document.getElementById('kakao-partner-session').hidden = false;
         actionBtns.forEach(function (id) {
@@ -541,17 +573,20 @@
 
       document.getElementById('btn-request-card').addEventListener('click', function () {
         if (!currentPartner) return;
+        var sel = document.getElementById('kit-print-type');
+        var printLabel = sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '영업 명함';
         try {
           var list = JSON.parse(localStorage.getItem(LEADS_KEY) || '[]');
           var target = list.find(function (x) { return x.agent_code === currentPartner.agent_code; });
-          if (target) { target.card_requested = true; target.training_status = '명함·QR 제작 신청됨'; }
+          if (target) { target.card_requested = true; target.kit_print_type = printLabel; target.training_status = printLabel + ' 신청됨'; }
           localStorage.setItem(LEADS_KEY, JSON.stringify(list));
           currentPartner.card_requested = true;
-          currentPartner.training_status = '명함·QR 제작 신청됨';
+          currentPartner.kit_print_type = printLabel;
+          currentPartner.training_status = printLabel + ' 신청됨';
           localStorage.setItem(SESSION_KEY, JSON.stringify(currentPartner));
           activateKit(currentPartner);
         } catch (e) {}
-        alert('영업 명함 제작 신청이 본사 관리자 페이지에 접수되었습니다! (' + currentPartner.agent_code + ')');
+        alert('[' + printLabel + '] 제작 신청이 본사 관리자 페이지에 접수되었습니다! (' + currentPartner.agent_code + ')');
       });
 
       document.getElementById('btn-copy-my-kakao').addEventListener('click', function () {
