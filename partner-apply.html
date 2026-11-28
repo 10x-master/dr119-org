@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>기술 없이 창업·부업하기 | Dr.119 · (주)탑소닉 파트너 가입</title>
+  <meta name="description" content="수리 기술 없이, 자본금 0원으로 시작하는 Dr.119·탑소닉 무자본 창업 및 부업 파트너 모집. 내 QR 스티커와 카톡 링크 하나로 수리·신품·세제·역경매·인테리어까지 수익을 쉐어링합니다.">
+  <link rel="icon" type="image/svg+xml" href="icons/dr119-logo.svg">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <style>
+    :root {
+      --ink: #111111;
+      --ink-soft: #444444;
+      --muted: #666666;
+      --line: #e5e5e5;
+      --line-strong: #d4d4d4;
+      --red: #ea1917;
+      --teal: #0d9488;
+      --kakao: #fee500;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+    /* LG 순백 헤더 */
+    .top-header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255,255,255,0.96);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+    }
+    .header-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 60px; gap: 12px;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 8px;
+      text-decoration: none; font-weight: 900; font-size: 1.15rem; letter-spacing: -0.03em;
+    }
+    .brand img { width: 28px; height: 28px; }
+    .brand strong { color: var(--red); }
+    .header-tag {
+      font-size: 0.88rem; font-weight: 800; color: var(--red);
+      padding-left: 10px; border-left: 1px solid var(--line-strong);
+    }
+    .back-link {
+      font-size: 0.86rem; font-weight: 700; text-decoration: none;
+      padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: 999px;
+      white-space: nowrap;
+    }
+    .back-link:hover { border-color: var(--ink); }
+
+    /* 히어로 */
+    .hero {
+      padding: 48px 0 36px;
+      border-bottom: 1px solid var(--line);
+      text-align: center;
+    }
+    .eyebrow {
+      display: inline-block; font-size: 0.82rem; font-weight: 800; color: var(--red);
+      letter-spacing: 0.02em; margin-bottom: 10px;
+    }
+    .hero h1 {
+      margin: 0 0 14px;
+      font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+      font-weight: 900; letter-spacing: -0.04em; line-height: 1.25;
+      word-break: keep-all;
+    }
+    .hero h1 em { font-style: normal; color: var(--red); }
+    .hero p {
+      margin: 0 auto; max-width: 680px;
+      font-size: 1rem; color: var(--ink-soft); word-break: keep-all;
+    }
+
+    /* 3트랙 용어 정리 */
+    .sec { padding: 44px 0; border-bottom: 1px solid var(--line); }
+    .sec-title {
+      margin: 0 0 8px; font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+      font-weight: 900; letter-spacing: -0.03em; text-align: center;
+    }
+    .sec-sub {
+      margin: 0 0 28px; font-size: 0.94rem; color: var(--muted); text-align: center;
+    }
+    .track-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+    }
+    @media (max-width: 820px) { .track-grid { grid-template-columns: 1fr; } }
+    .track-col {
+      border-top: 2px solid var(--ink); padding: 18px 0 6px;
+    }
+    .track-col.featured { border-top: 3px solid var(--red); }
+    .track-badge {
+      display: inline-block; font-size: 0.74rem; font-weight: 800;
+      color: var(--red); margin-bottom: 6px;
+    }
+    .track-col h3 {
+      margin: 0 0 8px; font-size: 1.24rem; font-weight: 900; letter-spacing: -0.02em;
+    }
+    .track-col p { margin: 0 0 12px; font-size: 0.88rem; color: var(--ink-soft); }
+    .track-col ul { margin: 0; padding-left: 18px; font-size: 0.86rem; color: var(--ink-soft); }
+    .track-col li { margin-bottom: 6px; }
+
+    /* 2단: 왼쪽 회원가입 신청 + 오른쪽 내 QR 스티커 즉시 확인/로그인 */
+    .join-grid {
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 36px; align-items: start;
+    }
+    @media (max-width: 860px) { .join-grid { grid-template-columns: 1fr; } }
+
+    .form-panel {
+      border-top: 2px solid var(--red); padding-top: 20px;
+    }
+    .form-panel h2 { margin: 0 0 6px; font-size: 1.35rem; font-weight: 900; }
+    .form-panel .desc { margin: 0 0 20px; font-size: 0.88rem; color: var(--muted); }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.84rem; font-weight: 800; margin-bottom: 5px; }
+    .field input, .field select {
+      width: 100%; height: 44px; padding: 0 12px;
+      border: 1px solid var(--line-strong); border-radius: 8px;
+      font-family: inherit; font-size: 0.92rem; background: #ffffff;
+    }
+    .field-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+    .submit-cta {
+      width: 100%; height: 50px; border: none; border-radius: 999px;
+      background: var(--red); color: #ffffff;
+      font-family: inherit; font-size: 1rem; font-weight: 900; cursor: pointer;
+    }
+    .submit-cta:hover { background: #c81412; }
+
+    /* 우측 내 활동 로그인 / QR 스티커 결과 */
+    .side-panel {
+      border-top: 2px solid var(--ink); padding-top: 20px;
+    }
+    .side-panel h2 { margin: 0 0 6px; font-size: 1.2rem; font-weight: 900; }
+    .side-panel .desc { margin: 0 0 16px; font-size: 0.86rem; color: var(--muted); }
+    .btn-dark {
+      width: 100%; height: 42px; border: none; border-radius: 8px;
+      background: #111111; color: #ffffff; font-weight: 800; font-size: 0.88rem; cursor: pointer;
+    }
+    .sticker-box {
+      margin-top: 18px; border: 2px solid #111111; border-radius: 12px;
+      padding: 16px; text-align: center; background: #ffffff;
+    }
+    .btn-kakao {
+      width: 100%; height: 40px; border: none; border-radius: 8px;
+      background: var(--kakao); color: #191919; font-weight: 800; font-size: 0.86rem; cursor: pointer;
+      margin-top: 8px;
+    }
+    .btn-outline {
+      width: 100%; height: 40px; border: 1px solid var(--line-strong); border-radius: 8px;
+      background: #ffffff; color: #111111; font-weight: 800; font-size: 0.86rem; cursor: pointer;
+      margin-top: 6px;
+    }
+    .msg-ok { color: var(--teal); font-size: 0.84rem; font-weight: 700; margin-top: 8px; }
+    .msg-err { color: var(--red); font-size: 0.84rem; font-weight: 700; margin-top: 8px; }
+
+    footer {
+      padding: 32px 0 48px; font-size: 0.82rem; color: var(--muted); line-height: 1.6;
+    }
+    footer strong { color: var(--ink); }
+  </style>
+</head>
+<body>
+  <header class="top-header">
+    <div class="wrap header-inner">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="index.html" class="brand">
+          <img src="icons/dr119-logo.svg" alt="Dr.119">
+          <span>Dr.<strong>119</strong></span>
+        </a>
+        <span class="header-tag">기술 없이 창업·부업하기</span>
+      </div>
+      <a href="index.html" class="back-link">← 초음파 수리 접수처</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <span class="eyebrow">무자본 창업 · 고수익 부업 영업조직 확대</span>
+        <h1>수리 기술 0%, 자본금 0원 —<br><em>내 QR 스티커·카톡 링크 하나로 평생 수익 쉐어링</em></h1>
+        <p>
+          어려운 영업코드를 외울 필요 없습니다. 본인 휴대폰 번호로 간편 가입하시면 전용 QR 스티커와 카톡 추천 링크가 바로 발급되며,
+          고객이 수리 접수하는 순간 추천 실적이 자동 귀속되어 신품·세제·역경매·인테리어까지 수익을 공유합니다.
+        </p>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="wrap">
+        <h2 class="sec-title">나에게 맞는 활동 트랙 (역할 명확 구분)</h2>
+        <p class="sec-sub">수리 기술이 전혀 없어도 시작할 수 있는 '창업·부업 파트너'부터 기술자·대리점까지 3가지 트랙을 운영합니다.</p>
+        <div class="track-grid">
+          <article class="track-col featured">
+            <span class="track-badge">추천 · 기술 0% 무자본</span>
+            <h3>기술 없이 창업·부업 파트너</h3>
+            <p>식당·카페 방문 QR 스티커 부착 또는 사장님 카톡으로 추천 링크만 전달하는 무자본 수익공유 활동입니다.</p>
+            <ul>
+              <li><strong>점포·재고·기술 0원</strong> — 스마트폰과 QR 스티커로 즉시 시작</li>
+              <li>고객 입장 시 <strong>추천 코드 자동 귀속 (First-Touch)</strong></li>
+              <li>수리→신품 교체·세제 구독·역경매·인테리어 <strong>지속 수익 쉐어링</strong></li>
+            </ul>
+          </article>
+          <article class="track-col">
+            <span class="track-badge">현장 기술자</span>
+            <h3>수리 닥터</h3>
+            <p>설비·수리 기술자 또는 본사 기술 교육 이수 후 현장 수거·설치 공임을 정산받는 기술 트랙입니다.</p>
+            <ul>
+              <li>본사 배정 오더 수행 및 <strong>설치 건당 40 만원</strong> 기준 공임 정산</li>
+              <li>수리 기기 전용 QR 부착으로 <strong>추가 영업 수익 동시 확보</strong></li>
+              <li>본사 표준 부품·기술 교육·전산 AS 이력 전폭 지원</li>
+            </ul>
+          </article>
+          <article class="track-col">
+            <span class="track-badge">지역 거점 운영</span>
+            <h3>지역 설치 대리점</h3>
+            <p>시·군·구 지역 거점을 운영하며 관할 닥터와 영업 파트너를 함께 관리하는 총판·대리점 트랙입니다.</p>
+            <ul>
+              <li>관할 지역 오더 컨트롤 및 표준 부품 거점 운영</li>
+              <li>소속 영업·닥터 실적에 따른 <strong>지역 센터 마진 배분</strong></li>
+              <li>영업대행(중소기업사업전환지원단) 및 탑소닉 본사 공동 지원</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="wrap join-grid">
+        <!-- 좌측: 파트너 직접 회원가입 신청 -->
+        <div class="form-panel">
+          <h2>파트너 간편 회원가입 (직접 신청)</h2>
+          <p class="desc">휴대폰 번호와 6자리 비밀번호만 설정하시면 신청 즉시 본인 전용 QR 스티커와 카톡 링크가 발급됩니다.</p>
+          <form id="partner-signup-form" novalidate>
+            <div class="field">
+              <label for="ps-role">활동 구분 *</label>
+              <select id="ps-role" required>
+                <option value="SALES_PARTNER">기술 없이 창업·부업 파트너 (QR 스티커·카톡 수익공유)</option>
+                <option value="REPAIR_DOCTOR">수리 닥터 (현장 설치·수거 기술자)</option>
+                <option value="LOCAL_CENTER">지역 설치 대리점 (대리점·총판)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ps-name">성함 / 상호명 *</label>
+              <input type="text" id="ps-name" placeholder="예: 홍길동 (또는 상호명)" required>
+            </div>
+            <div class="field">
+              <label for="ps-region">희망 활동 지역 *</label>
+              <input type="text" id="ps-region" placeholder="예: 서울 강남구 / 경기 수원시 / 전국" required>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="ps-phone">휴대폰 번호 (로그인 아이디) *</label>
+                <input type="tel" id="ps-phone" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" required>
+              </div>
+              <div class="field">
+                <label for="ps-pin">간편 비밀번호 6자리 *</label>
+                <input type="password" id="ps-pin" inputmode="numeric" maxlength="6" placeholder="숫자 6자리" required style="text-align:center;letter-spacing:0.08em;">
+              </div>
+            </div>
+            <button type="submit" class="submit-cta">회원가입 완료하고 내 QR·추천링크 받기</button>
+            <p id="ps-msg" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <!-- 우측: 기존 가입자 휴대폰 번호 로그인 → 내 QR/카톡 링크 즉시 확인 -->
+        <div class="side-panel">
+          <h2>내 QR 스티커 · 추천링크 조회</h2>
+          <p class="desc">영어 코드를 외울 필요 없이 가입한 <strong>휴대폰 번호 + 6자리 비밀번호</strong>로 바로 불러오세요.</p>
+          <form id="partner-login-form" style="display:flex;flex-direction:column;gap:8px;">
+            <input type="tel" id="pl-phone" inputmode="numeric" maxlength="13" placeholder="가입한 휴대폰 번호 (010-0000-0000)" required style="height:40px;padding:0 12px;border:1px solid #d4d4d4;border-radius:8px;font-size:0.88rem;">
+            <input type="password" id="pl-pin" inputmode="numeric" maxlength="6" placeholder="비밀번호 6자리" required style="height:40px;padding:0 12px;border:1px solid #d4d4d4;border-radius:8px;font-size:0.88rem;text-align:center;">
+            <button type="submit" class="btn-dark">내 전용 QR·추천링크 불러오기</button>
+            <p id="pl-msg" aria-live="polite" style="margin:0;"></p>
+          </form>
+
+          <div id="my-qr-result" class="sticker-box" hidden>
+            <div style="font-size:0.74rem;font-weight:800;color:#ea1917;">모든 초음파 세척기 긴급 AS</div>
+            <div style="font-size:1.12rem;font-weight:900;margin:2px 0 8px;">Dr.<span style="color:#ea1917;">119</span> · (주)탑소닉</div>
+            <img id="my-qr-img" src="" alt="내 전용 QR 스티커" width="148" height="148" style="display:block;margin:0 auto 8px;border:1px solid #e5e5e5;border-radius:6px;padding:4px;">
+            <div style="font-size:0.82rem;font-weight:800;">내 파트너 코드: <span id="my-code-txt" style="color:#ea1917;"></span></div>
+            <div id="my-status-txt" style="font-size:0.76rem;color:#0d9488;font-weight:700;margin:3px 0 8px;"></div>
+            <div id="my-link-txt" style="font-family:ui-monospace,monospace;font-size:0.76rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:6px 8px;word-break:break-all;"></div>
+            <button type="button" id="btn-copy-my-kakao" class="btn-kakao">카톡 추천 문구·링크 복사</button>
+            <button type="button" id="btn-print-my-qr" class="btn-outline">방문 부착용 QR 스티커 인쇄</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0 0 4px;"><strong>주식회사 탑소닉 (Topsonic)</strong> · 대표 고객센터: <a href="tel:1811-7038">1811-7038</a></p>
+      <p style="margin:0 0 4px;"><strong>영업대행: 중소기업사업전환지원단</strong> · 창업·부업 파트너 상담: <a href="tel:1661-0783">1661-0783</a> · <a href="tel:010-5553-8250">010-5553-8250</a></p>
+      <p style="margin:0;">© <span id="yr"></span> Dr.119 · 주식회사 탑소닉. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="dr119-core.js"></script>
+  <script>
+    (function () {
+      var D = window.Dr119;
+      var LEADS_KEY = 'dr119_partner_leads';
+      document.getElementById('yr').textContent = String(new Date().getFullYear());
+
+      function fmtPhone(v) {
+        var d = String(v || '').replace(/\D/g, '').slice(0, 11);
+        return d.length > 10 ? d.replace(/(\d{3})(\d{4})(\d{0,4})/, '$1-$2-$3')
+          : d.length > 6 ? d.replace(/(\d{3})(\d{3})(\d{0,4})/, '$1-$2-$3')
+          : d.length > 3 ? d.replace(/(\d{3})(\d{0,3})/, '$1-$2') : d;
+      }
+      ['ps-phone', 'pl-phone'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('input', function () { el.value = fmtPhone(el.value); });
+      });
+      ['ps-pin', 'pl-pin'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('input', function () { el.value = el.value.replace(/\D/g, '').slice(0, 6); });
+      });
+
+      var currentPartner = null;
+      function showMyQr(rec) {
+        currentPartner = rec;
+        var url = 'https://dr119.org/?agent_id=' + encodeURIComponent(rec.agent_code);
+        document.getElementById('my-code-txt').textContent = rec.agent_code;
+        document.getElementById('my-status-txt').textContent = rec.name + '님 · 상태: ' + (rec.training_status || '본사 승인 대기 (링크 즉시 사용 가능)');
+        document.getElementById('my-link-txt').textContent = url;
+        document.getElementById('my-qr-img').src = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(url);
+        document.getElementById('my-qr-result').hidden = false;
+      }
+
+      document.getElementById('partner-signup-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var msg = document.getElementById('ps-msg');
+        var role = document.getElementById('ps-role').value;
+        var name = document.getElementById('ps-name').value.trim();
+        var region = document.getElementById('ps-region').value.trim();
+        var phone = D.normalizePhone(document.getElementById('ps-phone').value);
+        var pin = document.getElementById('ps-pin').value.replace(/\D/g, '');
+        if (!name || !region || !phone || pin.length !== 6) {
+          msg.className = 'msg-err';
+          msg.textContent = '성함/상호, 활동 지역, 정확한 휴대폰 번호, 비밀번호 6자리를 모두 입력해 주세요.';
+          return;
+        }
+        var digits = phone.replace(/\D/g, '');
+        var code = 'P' + digits.slice(-4) + Date.now().toString(36).slice(-2).toUpperCase();
+        var roleLabel = role === 'LOCAL_CENTER' ? '지역 설치 대리점' : (role === 'REPAIR_DOCTOR' ? '수리 닥터' : '기술 없이 창업·부업 파트너');
+        var rec = {
+          id: 'LEAD-' + Date.now().toString(36).toUpperCase(),
+          agent_code: code,
+          role: role,
+          role_label: roleLabel,
+          name: name,
+          region: region,
+          phone: phone,
+          pin_hash: D.hashCustomerPin(pin),
+          training_status: '승인 심사 대기',
+          created_at: new Date().toISOString()
+        };
+        try {
+          var list = JSON.parse(localStorage.getItem(LEADS_KEY) || '[]');
+          list.unshift(rec);
+          localStorage.setItem(LEADS_KEY, JSON.stringify(list));
+        } catch (err) {}
+        msg.className = 'msg-ok';
+        msg.textContent = '✓ 회원가입이 완료되었습니다! 오른쪽에서 내 전용 QR 스티커와 카톡 링크를 바로 확인하세요.';
+        showMyQr(rec);
+        e.target.reset();
+      });
+
+      document.getElementById('partner-login-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var msg = document.getElementById('pl-msg');
+        var phone = D.normalizePhone(document.getElementById('pl-phone').value);
+        var pin = document.getElementById('pl-pin').value.replace(/\D/g, '');
+        if (!phone || pin.length !== 6) {
+          msg.className = 'msg-err';
+          msg.textContent = '휴대폰 번호와 비밀번호 6자리를 입력해 주세요.';
+          return;
+        }
+        var list = [];
+        try { list = JSON.parse(localStorage.getItem(LEADS_KEY) || '[]'); } catch (err) {}
+        var pinHash = D.hashCustomerPin(pin);
+        var found = list.find(function (x) { return x.phone === phone && x.pin_hash === pinHash; });
+        if (!found) {
+          msg.className = 'msg-err';
+          msg.textContent = '일치하는 가입 정보가 없습니다. 번호와 6자리 비밀번호를 확인해 주세요.';
+          return;
+        }
+        msg.className = 'msg-ok';
+        msg.textContent = '✓ 본인 확인 완료!';
+        showMyQr(found);
+      });
+
+      document.getElementById('btn-copy-my-kakao').addEventListener('click', function () {
+        if (!currentPartner) return;
+        var url = 'https://dr119.org/?agent_id=' + encodeURIComponent(currentPartner.agent_code);
+        var txt = '[Dr.119 · (주)탑소닉 초음파 세척기 긴급 수리]\n모든 초음파 세척기 부품 실비·투명 공임 수리!\n아래 링크로 접수하시면 담당 파트너(' + currentPartner.name + ')가 우선 안내해 드립니다.\n' + url;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () { alert('카톡 추천 문구와 링크가 복사되었습니다!'); });
+        }
+      });
+
+      document.getElementById('btn-print-my-qr').addEventListener('click', function () {
+        if (!currentPartner) return;
+        var url = 'https://dr119.org/?agent_id=' + encodeURIComponent(currentPartner.agent_code);
+        var w = window.open('', '_blank', 'width=420,height=520');
+        if (!w) return;
+        w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>Dr.119 QR 스티커</title></head><body style="font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;"><div style="border:3px solid #111;border-radius:14px;padding:24px;text-align:center;width:280px;"><div style="color:#ea1917;font-weight:800;font-size:13px;">모든 초음파 세척기 긴급 AS</div><div style="font-size:22px;font-weight:900;margin:4px 0 12px;">Dr.<span style="color:#ea1917;">119</span> · (주)탑소닉</div><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(url) + '" width="180" height="180"><div style="font-size:14px;font-weight:800;margin-top:10px;">카메라 스캔 → 10초 수리 접수</div><div style="font-size:12px;color:#555;margin-top:4px;">파트너 코드: <strong style="color:#ea1917;">' + currentPartner.agent_code + '</strong> · 1811-7038</div></div><script>setTimeout(function(){window.print();},400);</script></body></html>');
+        w.document.close();
+      });
+    })();
+  </script>
+</body>
+</html>

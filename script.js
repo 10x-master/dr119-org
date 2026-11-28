@@ -1030,9 +1030,9 @@
    * ================================================================ */
   (function () {
     function hideInstallButtons() {
-      var dock = document.getElementById('floating-dock');
+      var installBtn = document.getElementById('floating-install-btn');
       var mbarBtn = document.getElementById('mbar-install-btn');
-      if (dock) dock.style.display = 'none';
+      if (installBtn) installBtn.style.display = 'none';
       if (mbarBtn) mbarBtn.style.display = 'none';
     }
     var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
