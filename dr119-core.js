@@ -458,7 +458,8 @@
       labor_fee: set ? set.labor_fee : null,
       confirmed_at: set ? (set.confirmed_at || null) : null,
       media: o.media || [],
-      history: o.history || []
+      history: o.history || [],
+      consultation: o.consultation || {}
     };
   }
 
@@ -478,7 +479,7 @@
     if (hist[0] && hist[0].note) cust.note = hist[0].note;
     if (hist[0] && hist[0].auth_provider) cust.auth_provider = hist[0].auth_provider;
     if (hist[0] && hist[0].pin_hash) cust.pin_hash = hist[0].pin_hash;
-    return {
+    var out = {
       schema_version: 1,
       order_id: r.order_id,
       created_at: r.created_at,
@@ -507,15 +508,20 @@
       media: Array.isArray(r.media) ? r.media : [],
       history: hist
     };
+    if (r.consultation && typeof r.consultation === 'object' && Object.keys(r.consultation).length) {
+      out.consultation = r.consultation;
+      out.consultation_status = r.consultation.consulted_at ? 'COMPLETED' : 'PENDING';
+    }
+    return out;
   }
 
-  /** 127.0.0.1 로컬 E2E 및 Node 테스트에서는 Mock 사용, 배포 도메인에서는 Supabase 사용 */
+  /** 127.0.0.1 / localhost 로컬 E2E 및 Node 테스트에서는 Mock 사용, 배포 도메인에서는 Supabase 사용 */
   function useRemoteDB() {
     if (root && root.__DR119_USE_SUPABASE__ === true) return true;
     if (root && root.__DR119_USE_SUPABASE__ === false) return false;
     if (typeof window === 'undefined' || !root.location) return false;
     var host = root.location.hostname || '';
-    if (!host || host === '127.0.0.1') return false;
+    if (!host || host === '127.0.0.1' || host === 'localhost') return false;
     return typeof fetch === 'function';
   }
 
@@ -812,11 +818,8 @@
     // --- 1차 전화 상담 및 정밀 진단 기록 ---
     saveConsultation: function (orderId, data) {
       if (!orderId) return Promise.reject(new Error('주문 ID가 필요합니다.'));
-      var orders = read(KEYS.ORDERS, []);
-      var o = orders.find(function (x) { return x.order_id === orderId; });
-      if (!o) return Promise.reject(new Error('주문을 찾을 수 없습니다.'));
       var now = new Date().toISOString();
-      o.consultation = {
+      var consultObj = {
         product_size: data.product_size || '',
         manufacturer: data.manufacturer || '',
         years_used: data.years_used || '',
@@ -829,8 +832,29 @@
         consulted_at: now,
         consulted_by: data.consulted_by || 'HQ_COUNSELOR'
       };
+      var histEntry = { at: now, status: 'CONSULTED', by: data.consulted_by || 'HQ_COUNSELOR', note: '1차 전화 상담 및 견적 안내 완료' };
+
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/orders?order_id=eq.' + encodeURIComponent(orderId) + '&select=*').then(function (rows) {
+          if (!rows || !rows.length) throw new Error('주문을 찾을 수 없습니다.');
+          var cur = rows[0];
+          var nextHistory = (Array.isArray(cur.history) ? cur.history : []).concat([histEntry]);
+          return sbFetch('/rest/v1/orders?order_id=eq.' + encodeURIComponent(orderId), {
+            method: 'PATCH',
+            headers: { Prefer: 'return=representation' },
+            body: JSON.stringify({ consultation: consultObj, history: nextHistory })
+          }).then(function (updated) {
+            return updated && updated[0] ? rowToOrder(updated[0]) : rowToOrder(Object.assign({}, cur, { consultation: consultObj, history: nextHistory }));
+          });
+        });
+      }
+
+      var orders = read(KEYS.ORDERS, []);
+      var o = orders.find(function (x) { return x.order_id === orderId; });
+      if (!o) return Promise.reject(new Error('주문을 찾을 수 없습니다.'));
+      o.consultation = consultObj;
       o.consultation_status = 'COMPLETED';
-      o.history = (o.history || []).concat([{ at: now, status: 'CONSULTED', by: data.consulted_by || 'HQ_COUNSELOR', note: '1차 전화 상담 및 견적 안내 완료' }]);
+      o.history = (o.history || []).concat([histEntry]);
       write(KEYS.ORDERS, orders);
       return Promise.resolve(clone(o));
     },
@@ -1388,29 +1412,159 @@
       });
     },
 
-    submitPartnerLead: function (lead) {
-      if (!lead || !String(lead.name || '').trim() || !String(lead.phone || '').trim()) {
-        return Promise.reject(new Error('성함과 연락처를 입력해 주세요.'));
+    listPartnerLeads: function () {
+      var local = read('dr119_partner_leads', []);
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/partner_leads?select=*&order=created_at.desc').then(function (rows) {
+          var list = Array.isArray(rows) ? rows : [];
+          write('dr119_partner_leads', list);
+          return list;
+        }).catch(function () { return local; });
       }
-      var cleanPhone = normalizePhone(lead.phone);
-      var suffix = cleanPhone.slice(-4) || String(Math.floor(1000 + Math.random() * 9000));
-      var code = lead.agent_code || ('DR' + suffix + String(Date.now()).slice(-2));
+      return Promise.resolve(local);
+    },
+
+    submitPartnerLead: function (lead) {
+      if (!lead || !String(lead.name || '').trim()) {
+        return Promise.reject(new Error('성함을 입력해 주세요.'));
+      }
+      var cleanPhone = lead.phone ? (normalizePhone(lead.phone) || String(lead.phone).trim()) : '';
+      var suffix = cleanPhone.replace(/[^0-9]/g, '').slice(-4) || String(Math.floor(1000 + Math.random() * 9000));
+      var code = lead.agent_code || ('DR' + suffix + Date.now().toString(36).slice(-2).toUpperCase());
       var rec = {
-        id: 'LEAD-' + Date.now(),
-        agent_code: code,
-        role: String(lead.role || '영업 파트너'),
+        id: lead.id || ('LEAD-' + Date.now().toString(36).toUpperCase()),
+        agent_code: String(code).toUpperCase(),
+        kakao_id: lead.kakao_id ? String(lead.kakao_id) : null,
+        sponsor_code: lead.sponsor_code ? String(lead.sponsor_code).toUpperCase() : null,
+        role: String(lead.role || 'SALES_PARTNER'),
+        role_label: String(lead.role_label || lead.role || '평생 수익 영업 파트너'),
         name: String(lead.name || '').trim(),
         phone: cleanPhone,
-        region: String(lead.region || '').trim(),
+        region: String(lead.region || '전국').trim(),
         memo: String(lead.memo || '').trim(),
-        sponsor_code: String(lead.sponsor_code || 'HQ').toUpperCase(),
-        training_status: String(lead.training_status || '접수 대기'),
-        created_at: new Date().toISOString()
+        training_status: String(lead.training_status || '가입 완료 · QR 활성'),
+        card_requested: Boolean(lead.card_requested),
+        card_request_type: String(lead.card_request_type || ''),
+        card_request_label: String(lead.card_request_label || ''),
+        card_request_status: String(lead.card_request_status || ''),
+        card_requested_at: lead.card_requested_at || null,
+        created_at: lead.created_at || new Date().toISOString()
       };
-      var leads = readJSON('dr119_partner_leads', []);
-      leads.unshift(rec);
-      writeJSON('dr119_partner_leads', leads);
+      var leads = read('dr119_partner_leads', []);
+      var idx = leads.findIndex(function (x) { return x.id === rec.id || x.agent_code === rec.agent_code; });
+      if (idx >= 0) leads[idx] = rec; else leads.unshift(rec);
+      write('dr119_partner_leads', leads);
+
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/partner_leads?on_conflict=agent_code', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation,resolution=merge-duplicates' },
+          body: JSON.stringify(rec)
+        }).then(function (rows) {
+          var saved = (rows && rows[0]) ? rows[0] : rec;
+          return saved;
+        }).catch(function () { return rec; });
+      }
       return Promise.resolve(rec);
+    },
+
+    updatePartnerLead: function (id, patch) {
+      if (!id) return Promise.reject(new Error('파트너 ID가 필요합니다.'));
+      var leads = read('dr119_partner_leads', []);
+      var updatedLocal = null;
+      leads = leads.map(function (l) {
+        if (l.id === id || l.agent_code === id) {
+          updatedLocal = Object.assign({}, l, patch);
+          return updatedLocal;
+        }
+        return l;
+      });
+      write('dr119_partner_leads', leads);
+
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/partner_leads?id=eq.' + encodeURIComponent(id), {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(patch)
+        }).then(function (rows) {
+          return (rows && rows[0]) ? rows[0] : updatedLocal;
+        }).catch(function () { return updatedLocal; });
+      }
+      return Promise.resolve(updatedLocal);
+    },
+
+    listPartnerCommunity: function () {
+      var local = read('dr119_partner_community', []);
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/partner_community?select=*&order=created_at.desc').then(function (rows) {
+          var list = Array.isArray(rows) ? rows : [];
+          write('dr119_partner_community', list);
+          return list;
+        }).catch(function () { return local; });
+      }
+      return Promise.resolve(local);
+    },
+
+    createPartnerPost: function (post) {
+      if (!post || !String(post.title || '').trim() || !String(post.body || '').trim()) {
+        return Promise.reject(new Error('제목과 내용을 입력해 주세요.'));
+      }
+      var rec = {
+        id: post.id || ('POST-' + Date.now().toString(36).toUpperCase()),
+        type: String(post.type || 'ITEM_SUGGEST'),
+        author: String(post.author || '익명 파트너').trim(),
+        agent_code: post.agent_code ? String(post.agent_code).toUpperCase() : null,
+        title: String(post.title).trim(),
+        body: String(post.body).trim(),
+        admin_reply: '',
+        replied_at: null,
+        status: 'OPEN',
+        created_at: post.created_at || new Date().toISOString()
+      };
+      var list = read('dr119_partner_community', []);
+      list.unshift(rec);
+      write('dr119_partner_community', list);
+
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/partner_community', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(rec)
+        }).then(function (rows) {
+          return (rows && rows[0]) ? rows[0] : rec;
+        }).catch(function () { return rec; });
+      }
+      return Promise.resolve(rec);
+    },
+
+    replyPartnerPost: function (id, reply, status) {
+      if (!id) return Promise.reject(new Error('게시글 ID가 필요합니다.'));
+      var patch = {
+        admin_reply: String(reply || '').trim(),
+        replied_at: new Date().toISOString(),
+        status: status || 'ANSWERED'
+      };
+      var list = read('dr119_partner_community', []);
+      var updated = null;
+      list = list.map(function (p) {
+        if (p.id === id) {
+          updated = Object.assign({}, p, patch);
+          return updated;
+        }
+        return p;
+      });
+      write('dr119_partner_community', list);
+
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/partner_community?id=eq.' + encodeURIComponent(id), {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(patch)
+        }).then(function (rows) {
+          return (rows && rows[0]) ? rows[0] : updated;
+        }).catch(function () { return updated; });
+      }
+      return Promise.resolve(updated);
     }
   };
 

@@ -533,6 +533,14 @@
           try { localStorage.setItem(LEADS_KEY, JSON.stringify(list)); } catch (e) {}
         }
         try { localStorage.setItem(SESSION_KEY, JSON.stringify(existing)); } catch (e) {}
+        if (D && D.api && typeof D.api.submitPartnerLead === 'function') {
+          D.api.submitPartnerLead(existing).then(function (saved) {
+            if (saved && saved.agent_code) {
+              existing = Object.assign({}, existing, saved);
+              try { localStorage.setItem(SESSION_KEY, JSON.stringify(existing)); } catch (e) {}
+            }
+          }).catch(function () {});
+        }
         activateKit(existing);
         var msg = document.getElementById('ps-msg');
         msg.className = 'msg-ok';
@@ -648,19 +656,27 @@
       document.getElementById('btn-request-card').addEventListener('click', function () {
         if (!currentPartner) return;
         var sel = document.getElementById('kit-print-type');
+        var printType = sel ? sel.value : 'CARD_90x50';
         var printLabel = sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '영업 명함';
-        try {
-          var list = JSON.parse(localStorage.getItem(LEADS_KEY) || '[]');
-          var target = list.find(function (x) { return x.agent_code === currentPartner.agent_code; });
-          if (target) { target.card_requested = true; target.kit_print_type = printLabel; target.training_status = printLabel + ' 신청됨'; }
-          localStorage.setItem(LEADS_KEY, JSON.stringify(list));
-          currentPartner.card_requested = true;
-          currentPartner.kit_print_type = printLabel;
-          currentPartner.training_status = printLabel + ' 신청됨';
-          localStorage.setItem(SESSION_KEY, JSON.stringify(currentPartner));
-          activateKit(currentPartner);
-        } catch (e) {}
-        alert('[' + printLabel + '] 제작 신청이 본사 관리자 페이지에 접수되었습니다! (' + currentPartner.agent_code + ')');
+        var patch = {
+          card_requested: true,
+          card_request_type: printType,
+          card_request_label: printLabel,
+          card_request_status: '신청접수',
+          card_requested_at: new Date().toISOString(),
+          training_status: printLabel + ' 신청됨'
+        };
+        currentPartner = Object.assign({}, currentPartner, patch);
+        try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentPartner)); } catch (e) {}
+        activateKit(currentPartner);
+        var p = (D && D.api && typeof D.api.updatePartnerLead === 'function')
+          ? D.api.updatePartnerLead(currentPartner.id || currentPartner.agent_code, patch)
+          : Promise.resolve();
+        p.then(function () {
+          alert('[' + printLabel + '] 제작 신청이 본사 관리자 서버에 접수되었습니다! (' + currentPartner.agent_code + ')');
+        }).catch(function () {
+          alert('[' + printLabel + '] 제작 신청이 접수되었습니다! (' + currentPartner.agent_code + ')');
+        });
       });
 
       document.getElementById('btn-copy-my-kakao').addEventListener('click', function () {

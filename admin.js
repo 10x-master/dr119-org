@@ -48,14 +48,17 @@
       api.getProducts ? api.getProducts() : Promise.resolve([]),
       api.getAffiliateSales ? api.getAffiliateSales() : Promise.resolve([]),
       api.getAuctions ? api.getAuctions() : Promise.resolve([]),
-      api.getAuctionDealers ? api.getAuctionDealers() : Promise.resolve([])
+      api.getAuctionDealers ? api.getAuctionDealers() : Promise.resolve([]),
+      api.listPartnerLeads ? api.listPartnerLeads() : Promise.resolve([]),
+      api.listPartnerCommunity ? api.listPartnerCommunity() : Promise.resolve([])
     ]).then(function (r) {
       state.orders = r[0]; state.partners = r[1]; state.margins = r[2]; state.contracts = r[3]; state.penalties = r[4];
       state.products = r[5] || []; state.affiliateSales = r[6] || [];
       state.auctions = r[7] || []; state.auctionDealers = r[8] || [];
+      state.partnerLeads = r[9] || []; state.partnerCommunity = r[10] || [];
     });
   }
-  function renderAll() { renderOrders(); renderBilling(); renderMargins(); renderContracts(); renderPartners(); renderNetwork(); renderAuctionsAdmin(); renderProducts(); renderAffiliateSales(); }
+  function renderAll() { renderOrders(); renderBilling(); renderMargins(); renderContracts(); renderPartners(); renderNetwork(); renderPartnerMgmt(); renderAuctionsAdmin(); renderProducts(); renderAffiliateSales(); }
 
   /* ------------------------------------------------------------ 탭 */
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
@@ -553,14 +556,13 @@
     }
     var lt = $('#leads-table tbody');
     if (lt) {
-      var leads = [];
-      try { leads = JSON.parse(localStorage.getItem('dr119_partner_leads') || '[]'); } catch (e) {}
+      var leads = state.partnerLeads || [];
       lt.innerHTML = leads.length ? leads.map(function (l) {
         var done = l.training_status === '교육·인증 완료';
         return '<tr>' +
           '<td>' + fmtDate(l.created_at) + '</td>' +
           '<td>' + esc(l.role_label || l.role) + '</td>' +
-          '<td>' + esc(l.name) + '</td>' +
+          '<td>' + esc(l.name) + (l.agent_code ? ' <span class="mono">(' + esc(l.agent_code) + ')</span>' : '') + '</td>' +
           '<td>' + esc(l.region) + '</td>' +
           '<td>' + esc(l.phone) + '</td>' +
           '<td><span class="chip ' + (done ? 'COMPLETED' : 'RECEIVED') + '">' + esc(l.training_status || '교육·심사 대기') + '</span></td>' +
@@ -576,13 +578,126 @@
       var btn = e.target.closest('.approve-lead');
       if (!btn) return;
       var id = btn.getAttribute('data-id');
-      try {
-        var leads = JSON.parse(localStorage.getItem('dr119_partner_leads') || '[]');
-        leads.forEach(function (l) { if (l.id === id) l.training_status = '교육·인증 완료'; });
-        localStorage.setItem('dr119_partner_leads', JSON.stringify(leads));
-        renderNetwork();
-        toast('본사 교육·품질 인증 완료로 처리되었습니다.');
-      } catch (err) {}
+      api.updatePartnerLead(id, { training_status: '교육·인증 완료' }).then(function () {
+        toast('본사 교육·품질 인증 완료로 저장되었습니다.');
+        return refresh();
+      }).catch(function (err) { toast('저장 실패: ' + err.message, true); });
+    });
+  }
+
+  /* ============================================================
+   * 4-1. 파트너 계보 · 명함/스티커 키트 신청 · 커뮤니티 통합 관제
+   * ============================================================ */
+  function renderPartnerMgmt() {
+    var kpiBox = $('#pm-kpis');
+    var pTbody = $('#pm-partners-table tbody');
+    var kTbody = $('#pm-kits-table tbody');
+    var cTbody = $('#pm-community-table tbody');
+    if (!kpiBox || !pTbody || !kTbody || !cTbody) return;
+
+    var leads = state.partnerLeads || [];
+    var posts = state.partnerCommunity || [];
+    var sponsored = leads.filter(function (l) { return l.sponsor_code && l.sponsor_code !== 'HQ'; });
+    var kitOrders = leads.filter(function (l) { return l.card_requested; });
+    var openPosts = posts.filter(function (p) { return !p.admin_reply; });
+
+    var badge = $('#badge-partner-open');
+    var openCnt = kitOrders.filter(function (k) { return k.card_request_status !== '발송완료'; }).length + openPosts.length;
+    if (badge) {
+      badge.textContent = String(openCnt);
+      if (openCnt) badge.removeAttribute('data-zero'); else badge.setAttribute('data-zero', '');
+    }
+
+    kpiBox.innerHTML =
+      '<div class="kpi accent"><div class="label">전체 영업 파트너</div><div class="value">' + leads.length + '명</div><div class="sub">소개자 연결 ' + sponsored.length + '명</div></div>' +
+      '<div class="kpi"><div class="label">명함·스티커 제작 신청</div><div class="value">' + kitOrders.length + '건</div><div class="sub">발송 대기 ' + kitOrders.filter(function (k) { return k.card_request_status !== '발송완료'; }).length + '건</div></div>' +
+      '<div class="kpi"><div class="label">커뮤니티 제안·문의</div><div class="value">' + posts.length + '건</div><div class="sub">미답변 ' + openPosts.length + '건</div></div>';
+
+    pTbody.innerHTML = leads.length ? leads.map(function (l) {
+      var done = l.training_status === '교육·인증 완료';
+      return '<tr>' +
+        '<td>' + fmtDate(l.created_at) + '</td>' +
+        '<td class="mono"><strong>' + esc(l.agent_code || '-') + '</strong></td>' +
+        '<td><strong>' + esc(l.name) + '</strong><br><span class="hint">' + esc(l.role_label || l.role) + '</span></td>' +
+        '<td>' + esc(l.phone || '-') + '<br><span class="hint">' + esc(l.region || '전국') + '</span></td>' +
+        '<td class="mono">' + (l.sponsor_code ? '<span class="chip ACTIVE">' + esc(l.sponsor_code) + '</span>' : '<span class="hint">본사 직속</span>') + '</td>' +
+        '<td><span class="chip ' + (done ? 'COMPLETED' : 'RECEIVED') + '">' + esc(l.training_status || '가입 완료') + '</span></td>' +
+        '<td>' + (done ? '' : '<button type="button" class="btn small pm-approve-btn" data-id="' + esc(l.id) + '">인증 완료</button>') + '</td>' +
+        '</tr>';
+    }).join('') : '<tr><td colspan="7" class="empty">등록된 영업 파트너가 없습니다.</td></tr>';
+
+    kTbody.innerHTML = kitOrders.length ? kitOrders.map(function (k) {
+      var st = k.card_request_status || '신청접수';
+      return '<tr>' +
+        '<td>' + fmtDate(k.card_requested_at || k.created_at) + '</td>' +
+        '<td><strong>' + esc(k.name) + '</strong> <span class="mono">(' + esc(k.agent_code) + ')</span></td>' +
+        '<td>' + esc(k.phone || '-') + '<br><span class="hint">' + esc(k.region || '-') + '</span></td>' +
+        '<td><strong>' + esc(k.card_request_label || k.card_request_type || '영업 명함') + '</strong></td>' +
+        '<td><span class="chip ' + (st === '발송완료' ? 'COMPLETED' : 'CONFIRMED') + '">' + esc(st) + '</span></td>' +
+        '<td>' +
+          '<select class="pm-kit-status" data-id="' + esc(k.id) + '">' +
+            '<option value="신청접수"' + (st === '신청접수' ? ' selected' : '') + '>신청접수</option>' +
+            '<option value="제작중"' + (st === '제작중' ? ' selected' : '') + '>제작중</option>' +
+            '<option value="발송완료"' + (st === '발송완료' ? ' selected' : '') + '>발송완료</option>' +
+          '</select>' +
+        '</td>' +
+        '</tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">접수된 명함·스티커 제작 신청이 없습니다.</td></tr>';
+
+    var typeMap = { ITEM_SUGGEST: '품목 제안', ADMIN_QNA: '관리자 소통', FIELD_TIP: '영업 노하우' };
+    cTbody.innerHTML = posts.length ? posts.map(function (p) {
+      return '<tr>' +
+        '<td>' + fmtDate(p.created_at) + '</td>' +
+        '<td><span class="chip">' + esc(typeMap[p.type] || p.type) + '</span><br><strong>' + esc(p.author) + '</strong></td>' +
+        '<td><strong>' + esc(p.title) + '</strong><br><div class="hint" style="white-space:pre-wrap;margin-top:4px;">' + esc(p.body) + '</div></td>' +
+        '<td style="min-width:240px;">' +
+          '<div style="display:flex;gap:6px;">' +
+            '<input type="text" class="pm-reply-input" data-id="' + esc(p.id) + '" value="' + esc(p.admin_reply || '') + '" placeholder="관리자 답변 입력..." style="flex:1;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;">' +
+            '<button type="button" class="btn small primary pm-reply-btn" data-id="' + esc(p.id) + '">답변 저장</button>' +
+          '</div>' +
+        '</td>' +
+        '</tr>';
+    }).join('') : '<tr><td colspan="4" class="empty">등록된 파트너 제안·소통 글이 없습니다.</td></tr>';
+  }
+
+  var pmPartnersTable = $('#pm-partners-table tbody');
+  if (pmPartnersTable) {
+    pmPartnersTable.addEventListener('click', function (e) {
+      var btn = e.target.closest('.pm-approve-btn');
+      if (!btn) return;
+      api.updatePartnerLead(btn.getAttribute('data-id'), { training_status: '교육·인증 완료' }).then(function () {
+        toast('파트너 인증 완료로 반영되었습니다.');
+        return refresh();
+      }).catch(function (err) { toast('저장 실패: ' + err.message, true); });
+    });
+  }
+
+  var pmKitsTable = $('#pm-kits-table tbody');
+  if (pmKitsTable) {
+    pmKitsTable.addEventListener('change', function (e) {
+      var sel = e.target.closest('.pm-kit-status');
+      if (!sel) return;
+      var nextStatus = sel.value;
+      api.updatePartnerLead(sel.getAttribute('data-id'), { card_request_status: nextStatus }).then(function () {
+        toast('명함·스티커 진행 상태가 [' + nextStatus + ']로 저장되었습니다.');
+        return refresh();
+      }).catch(function (err) { toast('상태 변경 실패: ' + err.message, true); });
+    });
+  }
+
+  var pmCommTable = $('#pm-community-table tbody');
+  if (pmCommTable) {
+    pmCommTable.addEventListener('click', function (e) {
+      var btn = e.target.closest('.pm-reply-btn');
+      if (!btn) return;
+      var id = btn.getAttribute('data-id');
+      var input = pmCommTable.querySelector('.pm-reply-input[data-id="' + id + '"]');
+      var reply = input ? input.value.trim() : '';
+      if (!reply) { toast('답변 내용을 입력해 주세요.', true); return; }
+      api.replyPartnerPost(id, reply, 'ANSWERED').then(function () {
+        toast('관리자 답변이 저장되어 파트너 허브에 반영되었습니다.');
+        return refresh();
+      }).catch(function (err) { toast('답변 저장 실패: ' + err.message, true); });
     });
   }
 

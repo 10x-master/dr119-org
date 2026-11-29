@@ -20,6 +20,7 @@
         <button role="tab" class="tab" aria-selected="false" aria-controls="tab-billing" id="t-billing">월간 총판 정산</button>
         <button role="tab" class="tab" aria-selected="false" aria-controls="tab-margins" id="t-margins">마진 세팅</button>
         <button role="tab" class="tab" aria-selected="false" aria-controls="tab-network" id="t-network">센터·닥터·교육 관리</button>
+        <button role="tab" class="tab" aria-selected="false" aria-controls="tab-partner-mgmt" id="t-partner-mgmt">파트너·키트·커뮤니티 <span class="count" id="badge-partner-open" data-zero>0</span></button>
         <button role="tab" class="tab" aria-selected="false" aria-controls="tab-auctions" id="t-auctions">역경매·인테리어·평가 <span class="count" id="badge-pending-dealers" data-zero>0</span></button>
         <button role="tab" class="tab" aria-selected="false" aria-controls="tab-products" id="t-products">제휴사 상품·1년 수익 배분</button>
       </nav>
@@ -286,6 +287,56 @@
             <thead>
               <tr>
                 <th>경매ID / 분야</th><th>제목 · 지역 · 인테리어 정보</th><th>고객(마스킹)</th><th class="num">입찰 / 최저가</th><th>마감</th><th>상태</th><th>관리</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ===================== 4-1. 파트너 계보 · 명함/스티커 키트 신청 · 커뮤니티 답변 관리 ===================== -->
+    <section id="tab-partner-mgmt" role="tabpanel" aria-labelledby="t-partner-mgmt" class="panel" hidden>
+      <div class="panel-head">
+        <h1>영업 파트너 · 소개자(후원인) · 키트 신청 · 커뮤니티 통합 관제</h1>
+      </div>
+      <div class="kpis" id="pm-kpis"></div>
+
+      <article class="card" style="margin-bottom:18px;">
+        <h2>① 영업 파트너 및 소개자(후원인) 계보 리스트</h2>
+        <div class="table-wrap">
+          <table class="grid compact" id="pm-partners-table">
+            <thead>
+              <tr>
+                <th>가입일시</th><th>파트너 코드</th><th>성함 · 트랙</th><th>연락처 · 지역</th><th>상위 소개자(후원인)</th><th>상태</th><th>관리</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card" style="margin-bottom:18px;">
+        <h2>② 실물 명함 · 도무송 · 유포지 · 강접 스티커 제작 신청 현황</h2>
+        <div class="table-wrap">
+          <table class="grid compact" id="pm-kits-table">
+            <thead>
+              <tr>
+                <th>신청일시</th><th>파트너 (코드)</th><th>연락처 · 지역</th><th>신청 규격·종류</th><th>진행 상태</th><th>상태 변경</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>③ 파트너 품목 제안 · 관리자 소통 게시판 (답변 즉시 파트너 허브 반영)</h2>
+        <div class="table-wrap">
+          <table class="grid compact" id="pm-community-table">
+            <thead>
+              <tr>
+                <th>작성일시</th><th>분류 · 작성자</th><th>제목 · 내용</th><th>관리자 공식 답변</th>
               </tr>
             </thead>
             <tbody></tbody>

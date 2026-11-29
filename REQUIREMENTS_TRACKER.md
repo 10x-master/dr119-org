@@ -31,30 +31,30 @@
 
 ## 2. 코드·보안 + 라이브 브라우저 전수 점검 실측 결함 (2026-11-30 기준)
 
-### 🚨 테스트 영업사원 가상 가입 실측 결과 (`partner-apply.html`) — **실패 (FAIL)**
-- **실측 원인 (`P0-0` 최긴급)**: `https://www.dr119.org/partner-apply.html:660`에서 **`Uncaught SyntaxError: Invalid or unexpected token`** 발생 (`w.document.write(...)` 내부 `</script>` 미이스케이프).
-- **증상**: 푸터 아래에 `'); w.document.close(); }); })();` 원시 JS 코드가 노출되며, 페이지 내 모든 스크립트가 중단됨.
-- **검증 결과**:
-  1. `"카카오로 1초 만에 파트너 시작하기"` 클릭 → **무반응 (FAIL)**
-  2. 고유 발급 코드 생성 → **실패 (FAIL)**
-  3. 동적 QR 생성 / 추천 문구 복사 / 스티커 제작 신청 → **버튼 전부 비활성·작동 불가 (FAIL)**
-  4. `partner-hub.html` 세션 연계 → **테스트 불가 (FAIL)**
+### ✅ 테스트 영업사원 가상 가입 재검증 결과 (`partner-apply.html`, 커밋 `6736d85`) — **화면·로컬 흐름 PASS**
+- **검증 환경**: `https://www.dr119.org/partner-apply.html` (콘솔 오류 `0건`, GitHub Actions `46285763730` `completed / success`)
+- **실측 통과 내역**:
+  1. 카카오 팝업 차단 시 2초 자동 폴백 전환 → `테스트파트너` / `010-0000-9999` 가입 성공
+  2. 고유 발급 코드 **`DR4981TX`** 및 추천 링크 **`https://dr119.org/?agent_id=DR4981TX`** 생성 확인
+  3. 동적 QR 이미지(`DR4981TX`), 실물 명함 미리보기, 4개 액션 버튼(`카톡 문구 복사`·`QR 인쇄`·`스티커 신청`·`초대 링크`) 전부 활성화 확인
+  4. `partner-hub.html` 이동 시 `테스트파트너 (DR4981TX)` 세션 자동 인식 및 로그아웃 초기화 확인
+- **한계(투명 표기)**: 현재 저장소는 브라우저 `localStorage`이므로 **2순위 Supabase 실서버 DB 연동**이 남아 있습니다.
 
-### 🔴 P0 치명적 결함 (즉시 수정 필요)
-0. **`P0-0` `partner-apply.html:660` JS 구문 오류로 파트너 가입 전면 먹통** (위 실측 결과).
+### 🔴 P0 치명적 결함 현황
+0. ~~`P0-0` `partner-apply.html:660` JS 구문 오류~~ → **✅ 수정·배포·라이브 재검증 완료 (`e188079`, `6736d85`)**
 1. **`P0-1` Supabase RLS 정책 전면 개방** (`schema.sql:275-320`): 11개 테이블이 `USING (true)`로 누구나 조회/수정/삭제 가능하며, `products`·`affiliate_sales`는 RLS 자체가 꺼져 있음.
 2. **`P0-2` 관리자 인증 클라이언트 전용 우회 가능** (`dr119-core.js:1393-1467`, `admin.js:754-756`): `ADMIN_AUTH_HASH`가 `window.Dr119.ADMIN_AUTH_HASH`로 공개 노출되어 `sessionStorage` 1줄로 관리자 화면 우회 가능.
 3. **`P0-3` 고객 조회 시 전체 주문 PII 다운로드 + PIN 우회** (`dr119-core.js:870-874`, `script.js:252-263, 808-834`): 조회 시 전체 `orders`를 브라우저로 내려받고, `localStorage('dr119_kakao_phone')` 조작으로 PIN 검증 우회 가능.
-4. **`P0-4` B2B 대리점 지원 폼 실행 오류(먹통)** (`script.js:1003`): 폼 제출 시 존재하지 않는 `D.api.submitPartnerLead()`를 호출해 `TypeError` 발생.
+4. ~~`P0-4` B2B 대리점 지원 폼 실행 오류(먹통)~~ → **✅ `dr119-core.js` `submitPartnerLead` 구현·배포 완료 (`e188079`, 단 2순위에서 Supabase DB 저장으로 전환 예정)**
 5. **`P0-5` 신규 기능 전면 `localStorage` 고립** (`dr119-core.js:813-1341`, `landing.html:1104-1115`): 1차 상담·역경매·제휴상품·파트너가입·커뮤니티·탑소닉문의가 Supabase에 저장되지 않음(탑소닉 문의는 읽는 화면조차 없음).
 
-### 🟠 P1 주요 결함
-1. **`P1-1` 저장형 XSS 취약점** (`script.js:790-795`, `auction.html:978-1084`, `partner-apply.html:660`): 사용자 입력값이 `escapeHTML` 없이 `innerHTML`/`document.write`에 삽입됨.
+### 🟠 P1 주요 결함 현황
+1. **`P1-1` 저장형 XSS 취약점**: `script.js:790-795`·`partner-apply.html:660` **✅ 수정 완료 (`e188079`)**, `auction.html:978-1084` 잔여 수정 필요.
 2. **`P1-2` 총판 대시보드(`partner.html`) 무인증 접근** (`partner.html:19-21`, `partner.js:140`): 로그인 없이 누구나 고객 연락처 조회 및 `orders` 상태 변경 가능.
-3. **`P1-3` 카카오 폴백 무검증 파트너 코드 발급** (`partner-apply.html:544-591`): 이름만 임의 입력해도 즉시 활성 파트너 코드 발급.
-4. **`P1-4` 모바일 하단 바 `앱설치` 버튼 먹통** (`index.html:862-865`, `script.js:631`): 클릭 이벤트가 데스크톱 버튼에만 연결됨.
-5. **`P1-5` 화물 운임 계산기 `"✓ undefined"` 노출** (`auction.html:1250`, `dr119-core.js:1377-1386`): 없는 속성 `res.recommendation` 참조.
-6. **`P1-6` `landing.html` ↔ `index.html`/`auction.html` QR 귀속 키 불일치** (`landing.html:840-849` vs `dr119-core.js:64`): `dr119_first_agent_id` vs `dr119_attribution`으로 나뉘어 유입 추적 단절.
+3. **`P1-3` 카카오 폴백 무검증 파트너 코드 발급** (`partner-apply.html:544-591`): 2순위에서 Supabase `PENDING` 승인제 연동 예정.
+4. ~~`P1-4` 모바일 하단 바 `앱설치` 버튼 먹통~~ → **✅ `#mbar-install-btn` 클릭 핸들러 연결·배포 완료 (`e188079`)**
+5. ~~`P1-5` 화물 운임 계산기 `"✓ undefined"` 노출~~ → **✅ `calcFreightRate` `recommendation` 추가·배포 완료 (`e188079`)**
+6. ~~`P1-6` `landing.html` ↔ `index.html` QR 귀속 키 불일치~~ → **✅ `dr119_attribution` 동기화·배포 완료 (`e188079`)**
 
 ### 🟡 P2/P3 및 라이브 UI·모바일 실측 결함 (`1280x800` / `390x844`)
 - **`index.html`**: 데스크톱 우측 도크가 휴대폰 폼 테두리와 겹침 / 모바일 상단 180px 빈 여백 / 모바일 `메뉴 열기` 버튼 무반응 / 스크롤 시 유튜브 iframe이 하단 고정 바를 가림

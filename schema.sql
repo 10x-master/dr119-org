@@ -269,6 +269,44 @@ CREATE TABLE IF NOT EXISTS floor_plans (
 
 CREATE INDEX IF NOT EXISTS idx_floor_plans_lookup ON floor_plans (complex_name, type_spec);
 
+-- 13. 영업 파트너 가입 · 소개자(후원인) 계보 · 명함/스티커 제작 신청
+CREATE TABLE IF NOT EXISTS partner_leads (
+  id                  TEXT PRIMARY KEY,
+  agent_code          TEXT UNIQUE NOT NULL,
+  kakao_id            TEXT,
+  sponsor_code        TEXT,                                 -- 상위 소개자(후원인) 코드
+  role                TEXT NOT NULL DEFAULT 'SALES_PARTNER',
+  role_label          TEXT NOT NULL DEFAULT '평생 수익 영업 파트너',
+  name                TEXT NOT NULL,
+  phone               TEXT NOT NULL DEFAULT '',
+  region              TEXT NOT NULL DEFAULT '전국',
+  memo                TEXT NOT NULL DEFAULT '',
+  training_status     TEXT NOT NULL DEFAULT '가입 완료 · QR 활성',
+  card_requested      BOOLEAN NOT NULL DEFAULT FALSE,
+  card_request_type   TEXT NOT NULL DEFAULT '',
+  card_request_label  TEXT NOT NULL DEFAULT '',
+  card_request_status TEXT NOT NULL DEFAULT '',             -- '', 신청접수, 제작중, 발송완료
+  card_requested_at   TIMESTAMPTZ,
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_partner_leads_sponsor ON partner_leads (sponsor_code);
+CREATE INDEX IF NOT EXISTS idx_partner_leads_kakao ON partner_leads (kakao_id);
+
+-- 14. 파트너 품목 제안 및 관리자 소통 커뮤니티
+CREATE TABLE IF NOT EXISTS partner_community (
+  id          TEXT PRIMARY KEY,
+  type        TEXT NOT NULL DEFAULT 'ITEM_SUGGEST',         -- ITEM_SUGGEST, ADMIN_QNA, FIELD_TIP
+  author      TEXT NOT NULL,
+  agent_code  TEXT,
+  title       TEXT NOT NULL,
+  body        TEXT NOT NULL,
+  admin_reply TEXT NOT NULL DEFAULT '',
+  replied_at  TIMESTAMPTZ,
+  status      TEXT NOT NULL DEFAULT 'OPEN',                 -- OPEN, ANSWERED, DONE
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- ============================================================================
 -- Supabase RLS (Row Level Security) 및 PostgREST anon/authenticated 권한
 -- ============================================================================
@@ -278,11 +316,15 @@ ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE margins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contracts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE penalties ENABLE ROW LEVEL SECURITY;
+ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE affiliate_sales ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auctions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auction_dealers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auction_bids ENABLE ROW LEVEL SECURITY;
 ALTER TABLE partner_evaluations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE floor_plans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE partner_leads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE partner_community ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "allow_all_distributors" ON distributors;
 CREATE POLICY "allow_all_distributors" ON distributors FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
@@ -302,6 +344,12 @@ CREATE POLICY "allow_all_contracts" ON contracts FOR ALL TO anon, authenticated 
 DROP POLICY IF EXISTS "allow_all_penalties" ON penalties;
 CREATE POLICY "allow_all_penalties" ON penalties FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "allow_all_products" ON products;
+CREATE POLICY "allow_all_products" ON products FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "allow_all_affiliate_sales" ON affiliate_sales;
+CREATE POLICY "allow_all_affiliate_sales" ON affiliate_sales FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
 DROP POLICY IF EXISTS "allow_all_auctions" ON auctions;
 CREATE POLICY "allow_all_auctions" ON auctions FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
@@ -317,5 +365,11 @@ CREATE POLICY "allow_all_partner_evaluations" ON partner_evaluations FOR ALL TO 
 DROP POLICY IF EXISTS "allow_all_floor_plans" ON floor_plans;
 CREATE POLICY "allow_all_floor_plans" ON floor_plans FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON distributors, agents, orders, margins, contracts, penalties, auctions, auction_dealers, auction_bids, partner_evaluations, floor_plans TO anon, authenticated;
+DROP POLICY IF EXISTS "allow_all_partner_leads" ON partner_leads;
+CREATE POLICY "allow_all_partner_leads" ON partner_leads FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "allow_all_partner_community" ON partner_community;
+CREATE POLICY "allow_all_partner_community" ON partner_community FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON distributors, agents, orders, margins, contracts, penalties, products, affiliate_sales, auctions, auction_dealers, auction_bids, partner_evaluations, floor_plans, partner_leads, partner_community TO anon, authenticated;
 NOTIFY pgrst, 'reload schema';

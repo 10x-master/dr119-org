@@ -167,11 +167,13 @@
       function loadDashboard() {
         var code = D.sanitizeAgentId(codeInput.value) || '';
         Promise.all([
-          D.api.listOrders(),
-          D.api.getAffiliateSales(code || undefined)
+          code ? D.api.listOrders() : Promise.resolve([]),
+          code ? D.api.getAffiliateSales(code) : Promise.resolve([]),
+          (D.api.listPartnerLeads ? D.api.listPartnerLeads() : Promise.resolve([]))
         ]).then(function (res) {
-          var orders = (res[0] || []).filter(function (o) { return !code || (o.attribution && o.attribution.agent_id === code); });
-          var sales = res[1] || [];
+          var orders = code ? (res[0] || []).filter(function (o) { return o.attribution && o.attribution.agent_id === code; }) : [];
+          var sales = code ? (res[1] || []) : [];
+          var leads = res[2] || [];
 
           var buckets = [
             { name: '초음파 세척기 수리 · 구매', count: orders.length, sales: orders.reduce(function (s, o) { return s + (o.settlement ? o.settlement.fixed_price : 0); }, 0), rate: '별도 공임·3~5%', share: orders.reduce(function (s, o) { return s + (o.settlement ? o.settlement.labor_fee : 0); }, 0) },
@@ -191,9 +193,6 @@
           var totalSales = buckets.reduce(function (a, b) { return a + b.sales; }, 0);
           var totalShare = buckets.reduce(function (a, b) { return a + b.share; }, 0);
           var totalCnt = buckets.reduce(function (a, b) { return a + b.count; }, 0);
-
-          var leads = [];
-          try { leads = JSON.parse(localStorage.getItem(LEADS_KEY) || '[]'); } catch (e) {}
           var downline = code ? leads.filter(function (l) { return l.sponsor_code === code; }) : [];
 
           document.getElementById('hub-kpis').innerHTML =
@@ -218,46 +217,46 @@
       }
 
       function renderCommunity() {
-        var posts = [];
-        try { posts = JSON.parse(localStorage.getItem(COMM_KEY) || '[]'); } catch (e) {}
         var el = document.getElementById('comm-list');
-        if (!posts.length) {
-          el.innerHTML = '<p style="color:#64748b;font-size:0.88rem;padding:20px 0;">아직 등록된 제안·소통 글이 없습니다. 왼쪽 폼에서 첫 품목 제안이나 문의를 남겨주세요.</p>';
-          return;
-        }
-        var labelMap = { ITEM_SUGGEST: '품목 제안', ADMIN_QNA: '관리자 소통', FIELD_TIP: '영업 노하우' };
-        el.innerHTML = posts.map(function (p) {
-          return '<article class="post-item">' +
-            '<div style="margin-bottom:4px;">' +
-              '<span class="post-badge ' + (p.type === 'ADMIN_QNA' ? 'qna' : '') + '">' + D.escapeHTML(labelMap[p.type] || p.type) + '</span>' +
-              '<strong>' + D.escapeHTML(p.title) + '</strong>' +
-            '</div>' +
-            '<p style="margin:4px 0 6px;font-size:0.86rem;color:#333;white-space:pre-wrap;">' + D.escapeHTML(p.body) + '</p>' +
-            '<div style="font-size:0.76rem;color:#64748b;">작성: ' + D.escapeHTML(p.author) + ' · ' + (p.created_at ? p.created_at.slice(0, 16).replace('T', ' ') : '') + '</div>' +
-            (p.admin_reply ? '<div class="admin-reply"><strong>본사 관리자 답변:</strong> ' + D.escapeHTML(p.admin_reply) + '</div>' : '') +
-          '</article>';
-        }).join('');
+        var loader = (D.api && typeof D.api.listPartnerCommunity === 'function')
+          ? D.api.listPartnerCommunity()
+          : Promise.resolve([]);
+        loader.then(function (posts) {
+          posts = Array.isArray(posts) ? posts : [];
+          if (!posts.length) {
+            el.innerHTML = '<p style="color:#64748b;font-size:0.88rem;padding:20px 0;">아직 등록된 제안·소통 글이 없습니다. 왼쪽 폼에서 첫 품목 제안이나 문의를 남겨주세요.</p>';
+            return;
+          }
+          var labelMap = { ITEM_SUGGEST: '품목 제안', ADMIN_QNA: '관리자 소통', FIELD_TIP: '영업 노하우' };
+          el.innerHTML = posts.map(function (p) {
+            return '<article class="post-item">' +
+              '<div style="margin-bottom:4px;">' +
+                '<span class="post-badge ' + (p.type === 'ADMIN_QNA' ? 'qna' : '') + '">' + D.escapeHTML(labelMap[p.type] || p.type) + '</span>' +
+                '<strong>' + D.escapeHTML(p.title) + '</strong>' +
+              '</div>' +
+              '<p style="margin:4px 0 6px;font-size:0.86rem;color:#333;white-space:pre-wrap;">' + D.escapeHTML(p.body) + '</p>' +
+              '<div style="font-size:0.76rem;color:#64748b;">작성: ' + D.escapeHTML(p.author) + ' · ' + (p.created_at ? p.created_at.slice(0, 16).replace('T', ' ') : '') + '</div>' +
+              (p.admin_reply ? '<div class="admin-reply"><strong>본사 관리자 답변:</strong> ' + D.escapeHTML(p.admin_reply) + '</div>' : '') +
+            '</article>';
+          }).join('');
+        });
       }
 
       document.getElementById('comm-form').addEventListener('submit', function (e) {
         e.preventDefault();
         var post = {
-          id: 'POST-' + Date.now().toString(36).toUpperCase(),
           type: document.getElementById('cm-type').value,
           author: document.getElementById('cm-author').value.trim(),
+          agent_code: D.sanitizeAgentId(codeInput.value) || null,
           title: document.getElementById('cm-title').value.trim(),
-          body: document.getElementById('cm-body').value.trim(),
-          admin_reply: '',
-          created_at: new Date().toISOString()
+          body: document.getElementById('cm-body').value.trim()
         };
         if (!post.author || !post.title || !post.body) return;
-        var posts = [];
-        try { posts = JSON.parse(localStorage.getItem(COMM_KEY) || '[]'); } catch (err) {}
-        posts.unshift(post);
-        try { localStorage.setItem(COMM_KEY, JSON.stringify(posts)); } catch (err) {}
-        document.getElementById('cm-title').value = '';
-        document.getElementById('cm-body').value = '';
-        renderCommunity();
+        D.api.createPartnerPost(post).then(function () {
+          document.getElementById('cm-title').value = '';
+          document.getElementById('cm-body').value = '';
+          renderCommunity();
+        });
       });
 
       document.getElementById('btn-hub-load').addEventListener('click', loadDashboard);
