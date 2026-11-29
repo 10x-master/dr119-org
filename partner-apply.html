@@ -380,11 +380,15 @@
           </div>
           <p id="ps-msg" aria-live="polite" style="margin-top:10px;"></p>
 
-          <!-- 카카오 팝업 차단/설정 오류 시 즉시 대체 간편 시작 (숨김 → 오류 시 자동 표시) -->
-          <div id="fallback-quick-join" style="display:none;margin-top:12px;padding:14px;border:1px solid #e5e5e5;border-radius:10px;background:#ffffff;">
-            <div style="font-size:0.82rem;font-weight:800;color:#111111;margin-bottom:8px;">카카오 연결 오류 시 즉시 임시 시작 (성함만 입력)</div>
-            <div style="display:flex;gap:8px;">
-              <input type="text" id="fb-name" placeholder="성함 또는 닉네임" style="flex:1;height:38px;padding:0 10px;border:1px solid #d4d4d4;border-radius:8px;font-size:0.86rem;">
+          <!-- 카카오 팝업 차단/설정 오류 시 즉시 대체 간편 시작 -->
+          <div style="margin-top:8px;text-align:right;">
+            <button type="button" id="btn-toggle-fallback" style="background:none;border:none;color:#64748b;font-size:0.78rem;text-decoration:underline;cursor:pointer;padding:2px 0;">카카오 팝업이 안 열리나요? 간편 가입 열기</button>
+          </div>
+          <div id="fallback-quick-join" style="display:none;margin-top:10px;padding:14px;border:1px solid #e5e5e5;border-radius:10px;background:#ffffff;">
+            <div style="font-size:0.82rem;font-weight:800;color:#111111;margin-bottom:8px;">카카오 팝업 오류 시 간편 시작 (성함 · 연락처 입력)</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <input type="text" id="fb-name" placeholder="성함 또는 닉네임" style="flex:1;min-width:120px;height:38px;padding:0 10px;border:1px solid #d4d4d4;border-radius:8px;font-size:0.86rem;">
+              <input type="tel" id="fb-phone" placeholder="연락처 (예: 010-1234-5678)" style="flex:1;min-width:140px;height:38px;padding:0 10px;border:1px solid #d4d4d4;border-radius:8px;font-size:0.86rem;">
               <button type="button" id="btn-fb-join" style="height:38px;padding:0 14px;background:#111111;color:#ffffff;border:none;border-radius:8px;font-size:0.84rem;font-weight:800;cursor:pointer;white-space:nowrap;">즉시 코드 발급</button>
             </div>
           </div>
@@ -541,19 +545,39 @@
         if (saved) activateKit(JSON.parse(saved));
       } catch (e) {}
 
+      var toggleFbBtn = document.getElementById('btn-toggle-fallback');
+      if (toggleFbBtn) {
+        toggleFbBtn.addEventListener('click', function () {
+          var fbBox = document.getElementById('fallback-quick-join');
+          if (fbBox) fbBox.style.display = (fbBox.style.display === 'block') ? 'none' : 'block';
+        });
+      }
+
       document.getElementById('btn-kakao-partner-login').addEventListener('click', function () {
         var msg = document.getElementById('ps-msg');
         var fbBox = document.getElementById('fallback-quick-join');
         if (!window.Kakao || !window.__DR119_KAKAO_KEY__) {
           msg.className = 'msg-err';
-          msg.textContent = '카카오 SDK 로드 실패 — 아래에서 성함만 입력해 즉시 코드를 발급받으실 수 있습니다.';
+          msg.textContent = '카카오 SDK 로드 실패 — 아래에서 성함·연락처를 입력해 즉시 코드를 발급받으실 수 있습니다.';
           if (fbBox) fbBox.style.display = 'block';
           return;
         }
+        msg.className = 'msg-ok';
+        msg.textContent = '카카오 로그인 창을 여는 중입니다... (팝업이 열리지 않으면 아래 간편 가입을 이용해 주세요)';
+        var kakaoSettled = false;
+        var fallbackTimer = setTimeout(function () {
+          if (!kakaoSettled) {
+            msg.className = 'msg-err';
+            msg.textContent = '카카오 로그인 팝업이 차단되었거나 응답이 없습니다. 아래에서 성함·연락처로 즉시 코드를 발급받으실 수 있습니다.';
+            if (fbBox) fbBox.style.display = 'block';
+          }
+        }, 2000);
         try {
           if (!window.Kakao.isInitialized()) window.Kakao.init(window.__DR119_KAKAO_KEY__);
           window.Kakao.Auth.login({
             success: function () {
+              kakaoSettled = true;
+              clearTimeout(fallbackTimer);
               window.Kakao.API.request({
                 url: '/v2/user/me',
                 success: function (res) {
@@ -571,6 +595,8 @@
               });
             },
             fail: function (err) {
+              kakaoSettled = true;
+              clearTimeout(fallbackTimer);
               var detail = (err && (err.error_description || err.error || err.msg)) ? ' (' + (err.error_description || err.error || err.msg) + ')' : '';
               msg.className = 'msg-err';
               msg.textContent = '카카오 로그인 오류' + detail + ' — 카카오 디벨로퍼스 JavaScript SDK 도메인(https://dr119.org) 및 로그인 ON을 확인해 주세요.';
@@ -578,6 +604,8 @@
             }
           });
         } catch (err) {
+          kakaoSettled = true;
+          clearTimeout(fallbackTimer);
           msg.className = 'msg-err';
           msg.textContent = '카카오 로그인 오류: ' + err.message;
           if (fbBox) fbBox.style.display = 'block';
@@ -586,8 +614,9 @@
 
       document.getElementById('btn-fb-join').addEventListener('click', function () {
         var name = (document.getElementById('fb-name').value || '').trim();
+        var phone = (document.getElementById('fb-phone').value || '').trim();
         if (!name) { alert('성함 또는 닉네임을 입력해 주세요.'); return; }
-        upsertKakaoPartner(Date.now(), name, '');
+        upsertKakaoPartner(Date.now(), name, phone);
       });
 
       document.getElementById('btn-kakao-partner-logout').addEventListener('click', function () {
