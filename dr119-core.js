@@ -1374,16 +1374,43 @@
         consolidated = 140000; // 반월 ↔ 진주 등 300km 이상 표준 실비
       }
 
+      var discountPct = Math.round((1 - consolidated / charter) * 100);
       return Promise.resolve({
         distance_km: km,
         origin: origin || '경기 화성시 반월동 (본사 팩토리)',
         destination: destination || '경남 진주시',
         charter_price: charter,
         consolidated_price: consolidated,
-        discount_rate: Math.round((1 - consolidated / charter) * 100) + '% 절감',
+        discount_rate: discountPct + '% 절감',
+        recommendation: '혼적(합포장) 이용 시 독차 대비 약 ' + discountPct + '% 절감',
         commission_rate_pct: 3.0,
         call24_standard: true
       });
+    },
+
+    submitPartnerLead: function (lead) {
+      if (!lead || !String(lead.name || '').trim() || !String(lead.phone || '').trim()) {
+        return Promise.reject(new Error('성함과 연락처를 입력해 주세요.'));
+      }
+      var cleanPhone = normalizePhone(lead.phone);
+      var suffix = cleanPhone.slice(-4) || String(Math.floor(1000 + Math.random() * 9000));
+      var code = lead.agent_code || ('DR' + suffix + String(Date.now()).slice(-2));
+      var rec = {
+        id: 'LEAD-' + Date.now(),
+        agent_code: code,
+        role: String(lead.role || '영업 파트너'),
+        name: String(lead.name || '').trim(),
+        phone: cleanPhone,
+        region: String(lead.region || '').trim(),
+        memo: String(lead.memo || '').trim(),
+        sponsor_code: String(lead.sponsor_code || 'HQ').toUpperCase(),
+        training_status: String(lead.training_status || '접수 대기'),
+        created_at: new Date().toISOString()
+      };
+      var leads = readJSON('dr119_partner_leads', []);
+      leads.unshift(rec);
+      writeJSON('dr119_partner_leads', leads);
+      return Promise.resolve(rec);
     }
   };
 

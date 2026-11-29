@@ -100,11 +100,11 @@
       color: var(--muted); text-align: center; word-break: keep-all;
     }
 
-    /* 4대 확장 사업 수익원 */
+    /* 5대 확장 사업 수익원 */
     .biz-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px;
     }
-    @media (max-width: 900px) { .biz-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 1024px) { .biz-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 540px) { .biz-grid { grid-template-columns: 1fr; } }
     .biz-item {
       border-top: 2px solid var(--ink); padding-top: 16px;
@@ -245,10 +245,10 @@
       </div>
     </section>
 
-    <!-- 2. 4대 확장 사업 수익원 (초음파 세척기 + 주방 명품 + 상업·주거 인테리어 + 마케팅) -->
+    <!-- 2. 5대 확장 사업 수익원 (초음파 세척기 + 주방 명품 + 상업·주거 인테리어 + 마케팅 + 꽃배달) -->
     <section class="sec">
       <div class="wrap">
-        <h2 class="sec-title">단 한 번의 연결로 열리는 4대 확장 사업 수익 쉐어링</h2>
+        <h2 class="sec-title">단 한 번의 연결로 열리는 5대 확장 사업 수익 쉐어링</h2>
         <p class="sec-sub">
           닥터119는 초음파 세척기 수리에 그치지 않습니다. 연결해 둔 식당·사업장·개인 고객이 어떤 서비스를 이용하든 파트너님께 수익이 배분됩니다.
         </p>
@@ -313,7 +313,7 @@
           <article class="track-col featured">
             <span class="track-badge">추천 · 기술 0% 무자본</span>
             <h3>평생 수익 영업 파트너</h3>
-            <p>수리 기술 없이 내 QR 스티커·명함 전달과 카톡 추천 링크 공유만으로 4대 확장 사업 수익을 쉐어받는 트랙입니다.</p>
+            <p>수리 기술 없이 내 QR 스티커·명함 전달과 카톡 추천 링크 공유만으로 5대 확장 사업 수익을 쉐어받는 트랙입니다.</p>
             <ul>
               <li><strong>점포·재고·기술 0원</strong> — AI 시대 최적의 무자본 창업·부업</li>
               <li>실물 QR 스티커·영업 명함 지원 및 카톡 공유 템플릿 제공</li>
@@ -417,10 +417,10 @@
             </div>
 
             <!-- 2. QR 코드 · 추천 링크 정보 -->
-            <div style="border-top:1px solid #e5e5e5;padding-top:10px;font-size:0.84rem;display:flex;flex-direction:column;gap:6px;">
-              <div><strong>Dr.119 코드:</strong> <span id="my-code-txt" style="color:#ea1917;font-weight:900;">카카오 로그인 시 즉시 발급</span></div>
-              <div><strong>QR 추천 링크:</strong><br><span id="my-link-txt" style="font-family:ui-monospace,monospace;font-size:0.78rem;color:#0f766e;word-break:break-all;">https://dr119.org/?agent_id=DR119-SAMPLE</span></div>
-              <div id="my-status-txt" style="font-size:0.78rem;color:#64748b;"></div>
+            <div style="border-top:1px solid rgba(25,25,25,0.2);padding-top:10px;font-size:0.84rem;display:flex;flex-direction:column;gap:6px;color:#191919;">
+              <div><strong>Dr.119 코드:</strong> <span id="my-code-txt" style="color:#c81412;font-weight:900;">카카오 로그인 시 즉시 발급</span></div>
+              <div><strong>QR 추천 링크:</strong><br><span id="my-link-txt" style="font-family:ui-monospace,monospace;font-size:0.78rem;color:#191919;font-weight:700;word-break:break-all;">https://dr119.org/?agent_id=DR119-SAMPLE</span></div>
+              <div id="my-status-txt" style="font-size:0.78rem;color:#374151;font-weight:600;"></div>
             </div>
 
             <!-- 3. 명함 · 유포지(방수) · 경제형(일반/감열) 스티커 신청 옵션 -->
@@ -657,7 +657,8 @@
         var url = 'https://dr119.org/?agent_id=' + encodeURIComponent(currentPartner.agent_code);
         var w = window.open('', '_blank', 'width=420,height=520');
         if (!w) return;
-        w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>Dr.119 QR 스티커</title></head><body style="font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;"><div style="border:3px solid #111;border-radius:14px;padding:24px;text-align:center;width:280px;"><div style="color:#ea1917;font-weight:800;font-size:13px;">모든 초음파 세척기 긴급 AS</div><div style="font-size:22px;font-weight:900;margin:4px 0 12px;">Dr.<span style="color:#ea1917;">119</span></div><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(url) + '" width="180" height="180"><div style="font-size:14px;font-weight:800;margin-top:10px;">카메라 스캔 → 10초 수리 접수</div><div style="font-size:12px;color:#555;margin-top:4px;">파트너 코드: <strong style="color:#ea1917;">' + currentPartner.agent_code + '</strong> · 1661-0783</div></div><script>setTimeout(function(){window.print();},400);</script></body></html>');
+        var safeCode = (D && typeof D.escapeHTML === 'function') ? D.escapeHTML(currentPartner.agent_code) : String(currentPartner.agent_code || '');
+        w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>Dr.119 QR 스티커</title></head><body style="font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;"><div style="border:3px solid #111;border-radius:14px;padding:24px;text-align:center;width:280px;"><div style="color:#ea1917;font-weight:800;font-size:13px;">모든 초음파 세척기 긴급 AS</div><div style="font-size:22px;font-weight:900;margin:4px 0 12px;">Dr.<span style="color:#ea1917;">119</span></div><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(url) + '" width="180" height="180"><div style="font-size:14px;font-weight:800;margin-top:10px;">카메라 스캔 → 10초 수리 접수</div><div style="font-size:12px;color:#555;margin-top:4px;">파트너 코드: <strong style="color:#ea1917;">' + safeCode + '</strong> · 1661-0783</div></div><script>setTimeout(function(){window.print();},400);<' + '/script></body></html>');
         w.document.close();
       });
     })();

@@ -629,6 +629,7 @@
       });
     }
     var installBtn = document.getElementById('floating-install-btn');
+    var mbarInstallBtn = document.getElementById('mbar-install-btn');
     var dlg = document.getElementById('install-guide-dialog');
     var dlgTitle = document.getElementById('install-dialog-title');
     var guideText = document.getElementById('install-guide-text');
@@ -682,22 +683,22 @@
       else dlg.removeAttribute('open');
     }
 
-    if (installBtn) {
-      installBtn.addEventListener('click', function () {
-        if (deferredPrompt) {
-          var p = deferredPrompt;
-          deferredPrompt = null;
-          p.prompt();
-          if (p.userChoice && typeof p.userChoice.then === 'function') {
-            p.userChoice.then(function (choice) {
-              if (!choice || choice.outcome !== 'accepted') openGuide('install');
-            }).catch(function () { openGuide('install'); });
-          }
-          return;
+    function handleInstallClick() {
+      if (deferredPrompt) {
+        var p = deferredPrompt;
+        deferredPrompt = null;
+        p.prompt();
+        if (p.userChoice && typeof p.userChoice.then === 'function') {
+          p.userChoice.then(function (choice) {
+            if (!choice || choice.outcome !== 'accepted') openGuide('install');
+          }).catch(function () { openGuide('install'); });
         }
-        openGuide('install');
-      });
+        return;
+      }
+      openGuide('install');
     }
+    if (installBtn) installBtn.addEventListener('click', handleInstallClick);
+    if (mbarInstallBtn) mbarInstallBtn.addEventListener('click', handleInstallClick);
     Array.prototype.forEach.call(kakaoTriggers, function (btn) {
       btn.addEventListener('click', function () {
         openGuide('kakao');
@@ -787,12 +788,13 @@
         }
         if (consultDetailsEl) {
           if (o.consultation_status === 'COMPLETED') {
+            var esc = D.escapeHTML;
             consultDetailsEl.innerHTML =
-              '• 기기 규격: <b>' + (cs.product_size || '표준') + '</b> (' + (cs.manufacturer || '제조사 확인') + ') · ' + (cs.years_used || '사용연수 확인') + '<br>' +
-              '• 고장 증상: ' + (cs.problem_detail || '상세 점검') + ' (' + (cs.duration_of_issue || '지속기간') + ')<br>' +
+              '• 기기 규격: <b>' + esc(cs.product_size || '표준') + '</b> (' + esc(cs.manufacturer || '제조사 확인') + ') · ' + esc(cs.years_used || '사용연수 확인') + '<br>' +
+              '• 고장 증상: ' + esc(cs.problem_detail || '상세 점검') + ' (' + esc(cs.duration_of_issue || '지속기간') + ')<br>' +
               '• 권장 처방: <b>공장 입고 40만 전면 재생 (단종·폐업 기기 올수리 복원)</b><br>' +
               '• 견적 안내: 재생 공임 400,000원 (왕복 화물 실비 ' + (cs.freight_quote ? Number(cs.freight_quote).toLocaleString('ko-KR') + '원' : '별도') + ')<br>' +
-              (cs.notes ? '• 상담 메모: ' + cs.notes : '');
+              (cs.notes ? '• 상담 메모: ' + esc(cs.notes) : '');
           } else {
             consultDetailsEl.innerHTML = '현재 본사 기술 상담팀이 접수된 사진을 검토 중입니다. 곧 1차 전화 상담을 통해 맞춤형 견적을 안내해 드립니다.';
           }

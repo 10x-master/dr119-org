@@ -839,11 +839,17 @@
 
     if (incomingAgentId) {
       try {
+        var normAgent = incomingAgentId.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        var attrPayload = JSON.stringify({
+          agent_id: normAgent,
+          first_touch_at: new Date().toISOString(),
+          landing_url: window.location.href
+        });
         if (!localStorage.getItem('dr119_first_agent_id')) {
-          localStorage.setItem('dr119_first_agent_id', JSON.stringify({
-            agent_id: incomingAgentId.toUpperCase(),
-            first_touch_at: new Date().toISOString()
-          }));
+          localStorage.setItem('dr119_first_agent_id', attrPayload);
+        }
+        if (!localStorage.getItem('dr119_attribution')) {
+          localStorage.setItem('dr119_attribution', attrPayload);
         }
       } catch (e) {}
     }
