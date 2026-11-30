@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS auctions (
   agent_id             TEXT,
   title                TEXT NOT NULL,
   category             TEXT NOT NULL CHECK (category IN ('EQUIPMENT', 'FACILITY', 'INTERIOR', 'SUPPLIES')),
+  condition_pref       TEXT NOT NULL DEFAULT 'BOTH' CHECK (condition_pref IN ('NEW', 'USED', 'BOTH')),
   size_spec            TEXT NOT NULL DEFAULT '',
   desired_price        INTEGER NOT NULL DEFAULT 0 CHECK (desired_price >= 0),
   region               TEXT NOT NULL,
@@ -196,7 +197,73 @@ CREATE TABLE IF NOT EXISTS partner_community (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 10. RLS 및 권한 설정 + PostgREST 스키마 캐시 리로드
+-- 10. 탑소닉 공식 브랜드관 직접 상담 신청
+CREATE TABLE IF NOT EXISTS topsonic_inquiries (
+  id         TEXT PRIMARY KEY,
+  dealer_id  TEXT NOT NULL DEFAULT 'topsonic',
+  agent_id   TEXT,
+  product    TEXT NOT NULL DEFAULT '',
+  region     TEXT NOT NULL,
+  phone      TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'RECEIVED',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 11. PG 결제·에스크로·정산 원장 4종 (NHN KCP / 토스페이먼츠 듀얼 어댑터용)
+ALTER TABLE auctions ADD COLUMN IF NOT EXISTS condition_pref TEXT NOT NULL DEFAULT 'BOTH';
+
+CREATE TABLE IF NOT EXISTS payment_milestones (
+  milestone_id  TEXT PRIMARY KEY,
+  auction_id    TEXT,
+  order_id      TEXT,
+  step          TEXT NOT NULL CHECK (step IN ('DEPOSIT', 'INTERIM', 'BALANCE', 'FULL')),
+  pct           NUMERIC(5, 2) NOT NULL DEFAULT 100,
+  amount        INTEGER NOT NULL CHECK (amount >= 0),
+  hold_days     INTEGER NOT NULL DEFAULT 0,
+  status        TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'PAID', 'RELEASED', 'DISPUTE_HOLD', 'REFUNDED')),
+  due_at        TIMESTAMPTZ,
+  paid_at       TIMESTAMPTZ,
+  release_at    TIMESTAMPTZ,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+  payment_id    TEXT PRIMARY KEY,
+  milestone_id  TEXT REFERENCES payment_milestones(milestone_id) ON UPDATE CASCADE,
+  provider      TEXT NOT NULL CHECK (provider IN ('KCP', 'TOSS', 'BANK_TRANSFER')),
+  pg_tid        TEXT,
+  amount        INTEGER NOT NULL CHECK (amount >= 0),
+  status        TEXT NOT NULL DEFAULT 'READY' CHECK (status IN ('READY', 'APPROVED', 'CANCELLED', 'FAILED')),
+  raw_payload   JSONB NOT NULL DEFAULT '{}',
+  approved_at   TIMESTAMPTZ,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS change_orders (
+  change_id     TEXT PRIMARY KEY,
+  auction_id    TEXT NOT NULL,
+  reason        TEXT NOT NULL,
+  delta_amount  INTEGER NOT NULL,
+  status        TEXT NOT NULL DEFAULT 'PROPOSED' CHECK (status IN ('PROPOSED', 'APPROVED', 'REJECTED')),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS settlement_ledger (
+  ledger_id       TEXT PRIMARY KEY,
+  source_type     TEXT NOT NULL CHECK (source_type IN ('ORDER', 'AUCTION', 'AFFILIATE')),
+  source_id       TEXT NOT NULL,
+  payee_type      TEXT NOT NULL CHECK (payee_type IN ('DEALER', 'DISTRIBUTOR', 'PARTNER', 'SPONSOR')),
+  payee_id        TEXT NOT NULL,
+  gross_amount    INTEGER NOT NULL DEFAULT 0,
+  commission_fee  INTEGER NOT NULL DEFAULT 0,
+  net_payout      INTEGER NOT NULL DEFAULT 0,
+  status          TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'INSPECTION_7D', 'READY_IMMEDIATE', 'DISPUTE_HOLD', 'PAID')),
+  release_at      TIMESTAMPTZ,
+  paid_at         TIMESTAMPTZ,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 12. RLS 및 권한 설정 + PostgREST 스키마 캐시 리로드
 ALTER TABLE products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE affiliate_sales ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auctions ENABLE ROW LEVEL SECURITY;
@@ -206,6 +273,11 @@ ALTER TABLE partner_evaluations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE floor_plans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE partner_leads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE partner_community ENABLE ROW LEVEL SECURITY;
+ALTER TABLE topsonic_inquiries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE payment_milestones ENABLE ROW LEVEL SECURITY;
+ALTER TABLE payments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE change_orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE settlement_ledger ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "allow_all_products" ON products;
 CREATE POLICY "allow_all_products" ON products FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
@@ -234,5 +306,20 @@ CREATE POLICY "allow_all_partner_leads" ON partner_leads FOR ALL TO anon, authen
 DROP POLICY IF EXISTS "allow_all_partner_community" ON partner_community;
 CREATE POLICY "allow_all_partner_community" ON partner_community FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON products, affiliate_sales, auctions, auction_dealers, auction_bids, partner_evaluations, floor_plans, partner_leads, partner_community TO anon, authenticated;
+DROP POLICY IF EXISTS "allow_all_topsonic_inquiries" ON topsonic_inquiries;
+CREATE POLICY "allow_all_topsonic_inquiries" ON topsonic_inquiries FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "allow_all_payment_milestones" ON payment_milestones;
+CREATE POLICY "allow_all_payment_milestones" ON payment_milestones FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "allow_all_payments" ON payments;
+CREATE POLICY "allow_all_payments" ON payments FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "allow_all_change_orders" ON change_orders;
+CREATE POLICY "allow_all_change_orders" ON change_orders FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "allow_all_settlement_ledger" ON settlement_ledger;
+CREATE POLICY "allow_all_settlement_ledger" ON settlement_ledger FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON products, affiliate_sales, auctions, auction_dealers, auction_bids, partner_evaluations, floor_plans, partner_leads, partner_community, topsonic_inquiries, payment_milestones, payments, change_orders, settlement_ledger TO anon, authenticated;
 NOTIFY pgrst, 'reload schema';

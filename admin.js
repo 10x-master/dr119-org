@@ -50,12 +50,14 @@
       api.getAuctions ? api.getAuctions() : Promise.resolve([]),
       api.getAuctionDealers ? api.getAuctionDealers() : Promise.resolve([]),
       api.listPartnerLeads ? api.listPartnerLeads() : Promise.resolve([]),
-      api.listPartnerCommunity ? api.listPartnerCommunity() : Promise.resolve([])
+      api.listPartnerCommunity ? api.listPartnerCommunity() : Promise.resolve([]),
+      api.listTopsonicInquiries ? api.listTopsonicInquiries() : Promise.resolve([])
     ]).then(function (r) {
       state.orders = r[0]; state.partners = r[1]; state.margins = r[2]; state.contracts = r[3]; state.penalties = r[4];
       state.products = r[5] || []; state.affiliateSales = r[6] || [];
       state.auctions = r[7] || []; state.auctionDealers = r[8] || [];
       state.partnerLeads = r[9] || []; state.partnerCommunity = r[10] || [];
+      state.topsonicInquiries = r[11] || [];
     });
   }
   function renderAll() { renderOrders(); renderBilling(); renderMargins(); renderContracts(); renderPartners(); renderNetwork(); renderPartnerMgmt(); renderAuctionsAdmin(); renderProducts(); renderAffiliateSales(); }
@@ -658,6 +660,21 @@
         '</td>' +
         '</tr>';
     }).join('') : '<tr><td colspan="4" class="empty">등록된 파트너 제안·소통 글이 없습니다.</td></tr>';
+
+    var tsTbody = $('#pm-topsonic-table tbody');
+    if (tsTbody) {
+      var tsList = state.topsonicInquiries || [];
+      tsTbody.innerHTML = tsList.length ? tsList.map(function (t) {
+        return '<tr>' +
+          '<td>' + fmtDate(t.created_at) + '</td>' +
+          '<td><strong>' + esc(t.product || '-') + '</strong></td>' +
+          '<td>' + esc(t.region || '-') + '</td>' +
+          '<td>' + esc(t.phone || '-') + '</td>' +
+          '<td class="mono">' + (t.agent_id ? esc(t.agent_id) : '<span class="hint">직접 유입</span>') + '</td>' +
+          '<td><span class="chip RECEIVED">' + esc(t.status || '접수') + '</span></td>' +
+          '</tr>';
+      }).join('') : '<tr><td colspan="6" class="empty">접수된 탑소닉 직접 상담 신청이 없습니다.</td></tr>';
+    }
   }
 
   var pmPartnersTable = $('#pm-partners-table tbody');

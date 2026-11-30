@@ -373,6 +373,14 @@
     .auc-modal::backdrop { background: rgba(0,0,0,0.45); }
     .auc-modal-head { padding: 14px 18px; border-bottom: 1px solid var(--auc-border); display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 1.05rem; }
     .auc-modal-body { padding: 18px; max-height: 75vh; overflow-y: auto; }
+    .cat-filters { scrollbar-width: none; -ms-overflow-style: none; }
+    .cat-filters::-webkit-scrollbar { display: none; }
+    @media (max-width: 640px) {
+      body { padding-bottom: 92px; }
+      .auc-brand-badge { display: none !important; }
+      .auc-brand-title { font-size: 0.96rem !important; white-space: nowrap; }
+      .auc-nav-back { white-space: nowrap; font-size: 0.78rem !important; padding: 6px 10px !important; }
+    }
   </style>
 </head>
 <body>
@@ -480,16 +488,24 @@
               <button type="button" class="speed-tag-btn" onclick="setSpeedItem('')">직접입력</button>
             </div>
 
-            <!-- 초음파 세척기 규격/사이즈 원클릭 칩 -->
-            <div id="ultrasonic-size-chips" style="background:#ffffff;border:1px solid #ccfbf1;border-radius:8px;padding:6px 8px;margin-bottom:6px;">
+            <!-- 초음파 세척기 규격/사이즈 + 신품/인증중고 비교 선택 -->
+            <div id="ultrasonic-size-chips" style="background:#ffffff;border:1px solid #ccfbf1;border-radius:8px;padding:8px;margin-bottom:6px;">
               <div style="font-size:0.72rem;font-weight:700;color:#0f766e;margin-bottom:4px;">초음파 세척기 가로 규격 선택</div>
-              <div style="display:flex;flex-wrap:wrap;gap:4px;">
+              <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">
                 <button type="button" class="size-chip active" onclick="setSpeedSize('600형 (소형/카페)')" style="background:#0d9488;color:#fff;border:none;padding:3px 7px;border-radius:5px;font-size:0.72rem;font-weight:700;cursor:pointer;">600형</button>
                 <button type="button" class="size-chip" onclick="setSpeedSize('800형 (표준 1구)')" style="background:#f8fafc;color:#334155;border:1px solid #cbd5e1;padding:3px 7px;border-radius:5px;font-size:0.72rem;font-weight:700;cursor:pointer;">800형</button>
                 <button type="button" class="size-chip" onclick="setSpeedSize('1000형 (중형 식당)')" style="background:#f8fafc;color:#334155;border:1px solid #cbd5e1;padding:3px 7px;border-radius:5px;font-size:0.72rem;font-weight:700;cursor:pointer;">1000형</button>
                 <button type="button" class="size-chip" onclick="setSpeedSize('1200형 (대형/고기집)')" style="background:#f8fafc;color:#334155;border:1px solid #cbd5e1;padding:3px 7px;border-radius:5px;font-size:0.72rem;font-weight:700;cursor:pointer;">1200형</button>
                 <button type="button" class="size-chip" onclick="setSpeedSize('1500~1800형 (특대형)')" style="background:#f8fafc;color:#334155;border:1px solid #cbd5e1;padding:3px 7px;border-radius:5px;font-size:0.72rem;font-weight:700;cursor:pointer;">1500~1800형</button>
                 <button type="button" class="size-chip" onclick="setSpeedSize('가정용 싱크볼')" style="background:#f8fafc;color:#334155;border:1px solid #cbd5e1;padding:3px 7px;border-radius:5px;font-size:0.72rem;font-weight:700;cursor:pointer;">가정용</button>
+              </div>
+              <div style="border-top:1px dashed #ccfbf1;padding-top:6px;">
+                <div style="font-size:0.72rem;font-weight:800;color:#0f766e;margin-bottom:4px;">희망 기기 상태 (브랜드 몰라도 비교 가능)</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:0.76rem;font-weight:700;color:#1e293b;">
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="radio" name="speed-cond" value="BOTH" checked style="accent-color:#0d9488;"> 신품·인증중고 모두 비교</label>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="radio" name="speed-cond" value="NEW" style="accent-color:#0d9488;"> 신품만 비교</label>
+                  <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="radio" name="speed-cond" value="USED" style="accent-color:#0d9488;"> 인증중고만 비교</label>
+                </div>
               </div>
             </div>
 
@@ -972,13 +988,19 @@
             var savedAmount = a.desired_price && a.lowest_bid && a.desired_price > a.lowest_bid ? (a.desired_price - a.lowest_bid) : 0;
             var savedPct = savedAmount > 0 ? Math.round((savedAmount / a.desired_price) * 100) : 0;
 
+            var condMap = { NEW: '신품만', USED: '인증중고만', BOTH: '신품·인증중고 비교' };
+            var condBadge = a.condition_pref && condMap[a.condition_pref]
+              ? ' <span style="background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;font-size:0.68rem;padding:1px 6px;border-radius:4px;font-weight:700;">' + condMap[a.condition_pref] + '</span>'
+              : '';
+            var safeRegion = D.escapeHTML(a.region || '전국');
+            var safeAucId = D.escapeHTML(a.auction_id || '');
             return '<div class="auc-card">' +
               '<div>' +
                 '<div class="auc-card-top">' +
-                  '<span class="auc-card-cat ' + cat.cls + '">' + cat.text + ' · ' + (a.region || '전국') + '</span>' +
+                  '<span class="auc-card-cat ' + cat.cls + '">' + cat.text + ' · ' + safeRegion + '</span>' +
                   '<span class="auc-timer">' + (isAccepted ? '<span style="color:#0f766e;">✓ 낙찰 완료</span>' : ('⏱ ' + timeAgo(a.created_at))) + '</span>' +
                 '</div>' +
-                '<div class="auc-cust-info">' + D.escapeHTML(a.customer_name || '사장님*') + ' (' + (a.region || '전국') + ')</div>' +
+                '<div class="auc-cust-info">' + D.escapeHTML(a.customer_name || '사장님*') + ' (' + safeRegion + ')' + condBadge + '</div>' +
                 '<h3 class="auc-title">' + D.escapeHTML(a.title) + '</h3>' +
                 '<p class="auc-specs">' + D.escapeHTML(a.size_spec || '상세 사양 상담 후 조율') + '</p>' +
               '</div>' +
@@ -997,7 +1019,7 @@
                   ((a.bid_count || 0) > 0 ? ('승인 공급사 <strong>' + a.bid_count + '개 사</strong> 입찰 참여 중') : '승인 공급사 첫 입찰 대기 중') +
                 '</div>' +
                 '<div class="auc-btn-group">' +
-                  '<button type="button" class="auc-btn primary" onclick="openAuctionDetail(\'' + a.auction_id + '\')">입찰 비교 및 견적 참여</button>' +
+                  '<button type="button" class="auc-btn primary" onclick="openAuctionDetail(\'' + safeAucId + '\')">입찰 비교 및 견적 참여</button>' +
                 '</div>' +
               '</div>' +
             '</div>';
@@ -1057,7 +1079,9 @@
               var isBest = idx === 0;
               var isAccepted = b.status === 'ACCEPTED';
               var isSurvey = b.status === 'SURVEY_SELECTED';
-              var grade = b.dealer_grade || 'A';
+              var grade = D.escapeHTML(b.dealer_grade || 'A');
+              var safeBidId = D.escapeHTML(b.bid_id || '');
+              var safeAucId2 = D.escapeHTML(auc.auction_id || '');
               var gradeBadge = grade === 'S'
                 ? '<span style="background:#0f766e;color:#fff;font-size:0.7rem;padding:2px 6px;border-radius:4px;font-weight:800;">Dr.119 우수 S등급</span>'
                 : '<span style="background:#f1f5f9;color:#334155;font-size:0.7rem;padding:2px 6px;border-radius:4px;font-weight:700;">' + grade + '등급</span>';
@@ -1080,8 +1104,8 @@
                 '</div>' +
                 (!isAccepted ? (
                   '<div style="display:flex;gap:6px;">' +
-                    (isInterior && !isSurvey ? '<button type="button" class="auc-btn outline" style="flex:1;height:32px;font-size:0.78rem;" onclick="selectSurveyBid(\'' + auc.auction_id + '\',\'' + b.bid_id + '\')">1차 현장 실측 선정</button>' : '') +
-                    '<button type="button" class="auc-btn primary" style="flex:1;height:32px;font-size:0.78rem;" onclick="acceptThisBid(\'' + auc.auction_id + '\',\'' + b.bid_id + '\')">최종 낙찰 확정 (연락처 공개)</button>' +
+                    (isInterior && !isSurvey ? '<button type="button" class="auc-btn outline" style="flex:1;height:32px;font-size:0.78rem;" onclick="selectSurveyBid(\'' + safeAucId2 + '\',\'' + safeBidId + '\')">1차 현장 실측 선정</button>' : '') +
+                    '<button type="button" class="auc-btn primary" style="flex:1;height:32px;font-size:0.78rem;" onclick="acceptThisBid(\'' + safeAucId2 + '\',\'' + safeBidId + '\')">최종 낙찰 확정 (연락처 공개)</button>' +
                   '</div>'
                 ) : '<div style="font-size:0.8rem;color:#0f766e;font-weight:700;text-align:center;">✓ 최종 낙찰 완료된 건입니다</div>') +
               '</div>';
@@ -1289,7 +1313,8 @@
         }
         var chips = document.querySelectorAll('.region-chip');
         chips.forEach(function (c) {
-          if (c.textContent.trim() === regionPrefix) c.classList.add('active');
+          var oc = c.getAttribute('onclick') || '';
+          if (oc.indexOf("'" + regionPrefix + "'") !== -1) c.classList.add('active');
           else c.classList.remove('active');
         });
       };
@@ -1306,8 +1331,8 @@
         }
         var btns = document.querySelectorAll('.speed-tag-btn');
         btns.forEach(function (b) {
-          if (itemName && b.textContent.trim() === itemName) b.classList.add('active');
-          else if (!itemName && b.textContent.trim() === '직접입력') b.classList.add('active');
+          var oc = b.getAttribute('onclick') || '';
+          if (oc.indexOf("'" + itemName + "'") !== -1) b.classList.add('active');
           else b.classList.remove('active');
         });
       };
@@ -1352,15 +1377,19 @@
           else if (/방수|타일|인테리어|철거/.test(item)) category = 'INTERIOR';
           else if (/세제|소모품/.test(item)) category = 'SUPPLIES';
 
+          var condRadio = document.querySelector('input[name="speed-cond"]:checked');
+          var condPref = (category === 'EQUIPMENT' && condRadio) ? condRadio.value : 'BOTH';
+          var condLabelMap = { NEW: '신품만 비교', USED: '인증중고만 비교', BOTH: '신품·인증중고 모두 비교' };
           var data = {
             category: category,
+            condition_pref: condPref,
             title: item + ' 구매·설치 견적 요청',
             region: region,
             customer_phone: phone,
             access_pin: pin,
             include_interior_package: includeInterior,
             desired_price: 0,
-            notes: '전국 최저가 비교 견적 신청 (지역: ' + region + ')'
+            notes: '전국 최저가 비교 견적 신청 (지역: ' + region + ' · 상태: ' + (condLabelMap[condPref] || '모두 비교') + ')'
           };
 
           D.api.createAuction(data).then(function () {

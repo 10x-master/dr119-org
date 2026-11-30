@@ -1074,6 +1074,7 @@
         agent_id: agentId,
         title: String(data.title).trim(),
         category: data.category,
+        condition_pref: String(data.condition_pref || 'BOTH').toUpperCase(),
         size_spec: String(data.size_spec || '').trim(),
         desired_price: Number(data.desired_price) || 0,
         region: String(data.region || '전국').trim(),
@@ -1753,6 +1754,46 @@
         }).catch(function () { return updated; });
       }
       return Promise.resolve(updated);
+    },
+
+    listTopsonicInquiries: function () {
+      var local = read('dr119_topsonic_inquiries', []);
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/topsonic_inquiries?select=*&order=created_at.desc').then(function (rows) {
+          var list = Array.isArray(rows) ? rows : [];
+          write('dr119_topsonic_inquiries', list);
+          return list;
+        }).catch(function () { return local; });
+      }
+      return Promise.resolve(local);
+    },
+
+    submitTopsonicInquiry: function (inq) {
+      if (!inq || !String(inq.region || '').trim() || !String(inq.phone || '').trim()) {
+        return Promise.reject(new Error('지역과 연락처를 입력해 주세요.'));
+      }
+      var attr = read(KEYS.ATTRIBUTION, null);
+      var rec = {
+        id: 'TS-' + Date.now().toString(36).toUpperCase(),
+        dealer_id: String(inq.dealer_id || 'topsonic'),
+        agent_id: sanitizeAgentId(inq.agent_id || (attr && attr.agent_id)),
+        product: String(inq.product || '').trim(),
+        region: String(inq.region || '').trim(),
+        phone: normalizePhone(inq.phone) || String(inq.phone).trim(),
+        status: 'RECEIVED',
+        created_at: new Date().toISOString()
+      };
+      var list = read('dr119_topsonic_inquiries', []);
+      list.unshift(rec);
+      write('dr119_topsonic_inquiries', list);
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/topsonic_inquiries', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(rec)
+        }).then(function (rows) { return (rows && rows[0]) ? rows[0] : rec; }).catch(function () { return rec; });
+      }
+      return Promise.resolve(rec);
     }
   };
 

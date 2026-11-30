@@ -831,6 +831,7 @@
 
   <div class="toast-msg" id="toast">복사 완료되었습니다.</div>
 
+  <script src="dr119-core.js"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
     const dealerId = (params.get('id') || 'topsonic').toLowerCase();
@@ -1106,21 +1107,21 @@
           const region = document.getElementById('ts-region').value.trim();
           const phone = document.getElementById('ts-phone').value.trim();
           if (!region || !phone) { showToast('지역과 연락처를 입력해 주세요.'); return; }
-          try {
-            const key = 'dr119_topsonic_inquiries';
-            const list = JSON.parse(localStorage.getItem(key) || '[]');
-            list.unshift({
-              id: 'TS-' + Date.now().toString(36).toUpperCase(),
-              dealer_id: dealerId,
-              product: prod,
-              region: region,
-              phone: phone,
-              created_at: new Date().toISOString()
-            });
-            localStorage.setItem(key, JSON.stringify(list));
-          } catch (err) {}
-          showToast('탑소닉 본사 직접 상담이 접수되었습니다. 곧 연락드리겠습니다.');
-          tsForm.reset();
+          const savePromise = (window.Dr119 && window.Dr119.api && typeof window.Dr119.api.submitTopsonicInquiry === 'function')
+            ? window.Dr119.api.submitTopsonicInquiry({ dealer_id: dealerId, product: prod, region: region, phone: phone })
+            : Promise.resolve().then(function () {
+                const key = 'dr119_topsonic_inquiries';
+                const list = JSON.parse(localStorage.getItem(key) || '[]');
+                list.unshift({ id: 'TS-' + Date.now().toString(36).toUpperCase(), dealer_id: dealerId, product: prod, region: region, phone: phone, created_at: new Date().toISOString() });
+                localStorage.setItem(key, JSON.stringify(list));
+              });
+          savePromise.then(function () {
+            showToast('탑소닉 본사 직접 상담이 접수되었습니다. 곧 연락드리겠습니다.');
+            tsForm.reset();
+          }).catch(function () {
+            showToast('상담이 접수되었습니다. 곧 연락드리겠습니다.');
+            tsForm.reset();
+          });
         });
       }
     });

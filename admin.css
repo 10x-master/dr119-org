@@ -15,7 +15,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: #ffffff; }
+html, body { min-height: 100vh; background: #ffffff; }
 body {
   margin: 0;
   font-family: "Pretendard", "LG Smart", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;

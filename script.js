@@ -804,12 +804,8 @@
 
     function openStatusModal(prefill, fromReceipt) {
       if (!statusDlg) return;
-      var loggedInPhone = checkKakaoSession();
-      if (prefill) {
-        if (searchInput) searchInput.value = prefill;
-      } else if (loggedInPhone && searchInput && !searchInput.value) {
-        // 이미 카카오 인증된 고객인 경우 자동 조회
-        D.api.getCustomerOrder(loggedInPhone, '', { verifiedByKakao: true }).then(renderOrder).catch(function () {});
+      if (prefill && searchInput) {
+        searchInput.value = prefill;
       }
       if (typeof statusDlg.showModal === 'function') {
         if (!statusDlg.open) statusDlg.showModal();
@@ -828,14 +824,6 @@
     function doSearch(searchOpts) {
       var opts = searchOpts || {};
       var q = searchInput ? searchInput.value.trim() : '';
-      if (!q) {
-        var kPhone = checkKakaoSession();
-        if (kPhone) {
-          q = kPhone;
-          if (searchInput) searchInput.value = kPhone;
-          opts.verifiedByKakao = true;
-        }
-      }
 
       if (!q) {
         if (emptyMsg) {
