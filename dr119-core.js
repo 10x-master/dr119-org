@@ -909,7 +909,15 @@
 
     // --- 입점/제휴사 등록 상품 관리 ---
     getProducts: function () {
-      return Promise.resolve(read(KEYS.PRODUCTS, SEED_PRODUCTS));
+      var local = read(KEYS.PRODUCTS, SEED_PRODUCTS);
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/products?select=*&order=created_at.desc').then(function (rows) {
+          var list = Array.isArray(rows) ? rows : [];
+          write(KEYS.PRODUCTS, list);
+          return list;
+        }).catch(function () { return local; });
+      }
+      return Promise.resolve(local);
     },
     saveProduct: function (prod) {
       if (!prod.name || !prod.vendor_name || !prod.price) {
@@ -934,16 +942,32 @@
       if (idx >= 0) list[idx] = item;
       else list.unshift(item);
       write(KEYS.PRODUCTS, list);
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/products?on_conflict=id', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation,resolution=merge-duplicates' },
+          body: JSON.stringify(item)
+        }).then(function (rows) { return (rows && rows[0]) ? rows[0] : item; }).catch(function () { return item; });
+      }
       return Promise.resolve(item);
     },
 
     // --- QR 영업자 1년간 수익 배분 추적 ---
     getAffiliateSales: function (agentId) {
-      var all = read(KEYS.AFFILIATE_SALES, SEED_AFFILIATE_SALES);
-      if (!agentId) return Promise.resolve(all);
-      var aid = sanitizeAgentId(agentId);
-      var filtered = all.filter(function (s) { return s.agent_id === aid; });
-      return Promise.resolve(filtered);
+      var aid = agentId ? sanitizeAgentId(agentId) : null;
+      var local = read(KEYS.AFFILIATE_SALES, SEED_AFFILIATE_SALES);
+      if (useRemoteDB()) {
+        var qs = aid ? ('?agent_id=eq.' + encodeURIComponent(aid) + '&select=*&order=created_at.desc') : '?select=*&order=created_at.desc';
+        return sbFetch('/rest/v1/affiliate_sales' + qs).then(function (rows) {
+          var list = Array.isArray(rows) ? rows : [];
+          if (!aid) write(KEYS.AFFILIATE_SALES, list);
+          return list;
+        }).catch(function () {
+          return aid ? local.filter(function (s) { return s.agent_id === aid; }) : local;
+        });
+      }
+      if (!aid) return Promise.resolve(local);
+      return Promise.resolve(local.filter(function (s) { return s.agent_id === aid; }));
     },
     recordAffiliateSale: function (sale) {
       if (!sale.agent_id || !sale.customer_phone || !sale.product_name) {
@@ -970,16 +994,35 @@
       };
       all.unshift(rec);
       write(KEYS.AFFILIATE_SALES, all);
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/affiliate_sales', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(rec)
+        }).then(function (rows) { return (rows && rows[0]) ? rows[0] : rec; }).catch(function () { return rec; });
+      }
       return Promise.resolve(rec);
     },
 
     // --- 주방용품·설비·인테리어 역경매 시스템 (공급사 승인제 + 6자리 PIN + 인테리어 2단계 실측 + 100점 평가 등급제) ---
     getAuctions: function (category) {
-      var list = read(KEYS.AUCTIONS, SEED_AUCTIONS);
-      if (category && category !== 'ALL') {
-        list = list.filter(function (a) { return a.category === category; });
+      var local = read(KEYS.AUCTIONS, SEED_AUCTIONS);
+      if (useRemoteDB()) {
+        var qs = (category && category !== 'ALL')
+          ? ('?category=eq.' + encodeURIComponent(category) + '&select=*&order=created_at.desc')
+          : '?select=*&order=created_at.desc';
+        return sbFetch('/rest/v1/auctions' + qs).then(function (rows) {
+          var list = Array.isArray(rows) ? rows : [];
+          if (!category || category === 'ALL') write(KEYS.AUCTIONS, list);
+          return list;
+        }).catch(function () {
+          return (category && category !== 'ALL') ? local.filter(function (a) { return a.category === category; }) : local;
+        });
       }
-      return Promise.resolve(list);
+      if (category && category !== 'ALL') {
+        local = local.filter(function (a) { return a.category === category; });
+      }
+      return Promise.resolve(local);
     },
     createAuction: function (data) {
       if (!data.title || !data.category || !data.customer_phone) {
@@ -1053,6 +1096,7 @@
       };
       list.unshift(item);
 
+      var createdRows = [item];
       // 기기+인테리어 원스톱 패키지 동시 발주
       if (data.include_interior_package && data.category !== 'INTERIOR') {
         var pkgItem = Object.assign({}, clone(item), {
@@ -1063,9 +1107,36 @@
           notes: '주방기기(' + item.title + ')와 묶음 패키지 발주 — 동시 시공 할인 견적 환영'
         });
         list.unshift(pkgItem);
+        createdRows.push(pkgItem);
       }
 
       write(KEYS.AUCTIONS, list);
+      if (useRemoteDB()) {
+        var fpPromise = Promise.resolve();
+        if (floorPlanId && data.apt_complex_name && data.apt_type_spec && data.floor_plan_image) {
+          fpPromise = sbFetch('/rest/v1/floor_plans?on_conflict=floor_plan_id', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates' },
+            body: JSON.stringify({
+              floor_plan_id: floorPlanId,
+              region: String(data.region || '').trim(),
+              complex_name: String(data.apt_complex_name).trim(),
+              type_spec: String(data.apt_type_spec).trim(),
+              area_pyeong: data.area_pyeong ? Number(data.area_pyeong) : null,
+              image_data_url: data.floor_plan_image,
+              usage_count: 1,
+              created_at: now.toISOString()
+            })
+          }).catch(function () {});
+        }
+        return fpPromise.then(function () {
+          return sbFetch('/rest/v1/auctions', {
+            method: 'POST',
+            headers: { Prefer: 'return=representation' },
+            body: JSON.stringify(createdRows)
+          });
+        }).then(function (rows) { return (rows && rows[0]) ? rows[0] : item; }).catch(function () { return item; });
+      }
       return Promise.resolve(item);
     },
     extendAuctionDeadline: function (auctionId, extraHours) {
@@ -1077,19 +1148,38 @@
       auc.deadline = new Date(baseMs + hrs * 3600 * 1000).toISOString();
       if (auc.status === 'EXPIRED' || auc.status === 'CLOSED') auc.status = 'OPEN';
       write(KEYS.AUCTIONS, list);
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/auctions?auction_id=eq.' + encodeURIComponent(auctionId), {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({ deadline: auc.deadline, status: auc.status })
+        }).then(function (rows) { return (rows && rows[0]) ? rows[0] : clone(auc); }).catch(function () { return clone(auc); });
+      }
       return Promise.resolve(clone(auc));
     },
     getAuctionBids: function (auctionId) {
-      var all = read(KEYS.AUCTION_BIDS, SEED_AUCTION_BIDS);
-      if (!auctionId) return Promise.resolve(all);
-      var bids = all.filter(function (b) { return b.auction_id === auctionId; });
-      // 최저가 우선 정렬 (동가 시 S등급 우수 파트너 우선)
-      var gradeRank = { S: 0, A: 1, B: 2, C: 3 };
-      bids.sort(function (a, b) {
-        if (a.bid_price !== b.bid_price) return a.bid_price - b.bid_price;
-        return (gradeRank[a.dealer_grade] || 1) - (gradeRank[b.dealer_grade] || 1);
-      });
-      return Promise.resolve(bids);
+      var sortBids = function (bids) {
+        var gradeRank = { S: 0, A: 1, B: 2, C: 3 };
+        return bids.slice().sort(function (a, b) {
+          if (a.bid_price !== b.bid_price) return a.bid_price - b.bid_price;
+          return (gradeRank[a.dealer_grade] || 1) - (gradeRank[b.dealer_grade] || 1);
+        });
+      };
+      var local = read(KEYS.AUCTION_BIDS, SEED_AUCTION_BIDS);
+      if (useRemoteDB()) {
+        var qs = auctionId
+          ? ('?auction_id=eq.' + encodeURIComponent(auctionId) + '&select=*')
+          : '?select=*&order=created_at.desc';
+        return sbFetch('/rest/v1/auction_bids' + qs).then(function (rows) {
+          var list = Array.isArray(rows) ? rows : [];
+          if (!auctionId) write(KEYS.AUCTION_BIDS, list);
+          return auctionId ? sortBids(list) : list;
+        }).catch(function () {
+          return auctionId ? sortBids(local.filter(function (b) { return b.auction_id === auctionId; })) : local;
+        });
+      }
+      if (!auctionId) return Promise.resolve(local);
+      return Promise.resolve(sortBids(local.filter(function (b) { return b.auction_id === auctionId; })));
     },
     submitBid: function (bid) {
       if (!bid.auction_id || !bid.dealer_name || !bid.bid_price) {
@@ -1155,6 +1245,18 @@
       }
       write(KEYS.AUCTIONS, allAuctions);
 
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/auction_bids', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(newBid)
+        }).then(function () {
+          return sbFetch('/rest/v1/auctions?auction_id=eq.' + encodeURIComponent(bid.auction_id), {
+            method: 'PATCH',
+            body: JSON.stringify({ bid_count: targetAuc.bid_count, lowest_bid: targetAuc.lowest_bid })
+          }).catch(function () {});
+        }).then(function () { return newBid; }).catch(function () { return newBid; });
+      }
       return Promise.resolve(newBid);
     },
     selectForSurvey: function (auctionId, bidId, customerPin) {
@@ -1170,6 +1272,12 @@
       auc.status = 'SURVEYING';
       write(KEYS.AUCTION_BIDS, allBids);
       write(KEYS.AUCTIONS, allAuctions);
+      if (useRemoteDB()) {
+        return Promise.all([
+          sbFetch('/rest/v1/auction_bids?bid_id=eq.' + encodeURIComponent(bidId), { method: 'PATCH', body: JSON.stringify({ status: 'SURVEY_SELECTED' }) }).catch(function () {}),
+          sbFetch('/rest/v1/auctions?auction_id=eq.' + encodeURIComponent(auctionId), { method: 'PATCH', body: JSON.stringify({ status: 'SURVEYING' }) }).catch(function () {})
+        ]).then(function () { return { ok: true, auction: clone(auc), bid: clone(bid) }; });
+      }
       return Promise.resolve({ ok: true, auction: clone(auc), bid: clone(bid) });
     },
     acceptBid: function (auctionId, bidId, customerPin, opts) {
@@ -1212,23 +1320,41 @@
         } catch (e) {}
       }
 
-      return Promise.resolve({
+      var resultObj = {
         ok: true,
         auction: clone(auc),
         bid: clone(bid),
         revealed_customer_phone: auc.customer_phone,
         commission_amount: commissionAmount
-      });
+      };
+      if (useRemoteDB()) {
+        return Promise.all([
+          sbFetch('/rest/v1/auction_bids?auction_id=eq.' + encodeURIComponent(auctionId) + '&bid_id=neq.' + encodeURIComponent(bidId), { method: 'PATCH', body: JSON.stringify({ status: 'REJECTED' }) }).catch(function () {}),
+          sbFetch('/rest/v1/auction_bids?bid_id=eq.' + encodeURIComponent(bidId), { method: 'PATCH', body: JSON.stringify({ status: 'ACCEPTED' }) }).catch(function () {}),
+          sbFetch('/rest/v1/auctions?auction_id=eq.' + encodeURIComponent(auctionId), { method: 'PATCH', body: JSON.stringify({ status: 'ACCEPTED', selected_bid_id: bidId }) }).catch(function () {})
+        ]).then(function () { return resultObj; });
+      }
+      return Promise.resolve(resultObj);
     },
     getAuctionDealers: function () {
-      var list = read(KEYS.AUCTION_DEALERS, SEED_AUCTION_DEALERS).map(function (d) {
-        if (!d.allowed_categories) d.allowed_categories = defaultAllowedCategories(d.dealer_type);
-        if (!d.grade) d.grade = 'A';
-        if (d.eval_total_score === undefined) d.eval_total_score = 90;
-        if (!d.education_status) d.education_status = d.status === 'ACTIVE' || d.status === 'APPROVED' ? 'COMPLETED' : 'PENDING';
-        return d;
-      });
-      return Promise.resolve(list);
+      var norm = function (arr) {
+        return (arr || []).map(function (d) {
+          if (!d.allowed_categories) d.allowed_categories = defaultAllowedCategories(d.dealer_type);
+          if (!d.grade) d.grade = 'A';
+          if (d.eval_total_score === undefined) d.eval_total_score = 90;
+          if (!d.education_status) d.education_status = d.status === 'ACTIVE' || d.status === 'APPROVED' ? 'COMPLETED' : 'PENDING';
+          return d;
+        });
+      };
+      var local = norm(read(KEYS.AUCTION_DEALERS, SEED_AUCTION_DEALERS));
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/auction_dealers?select=*&order=created_at.desc').then(function (rows) {
+          var list = norm(Array.isArray(rows) ? rows : []);
+          write(KEYS.AUCTION_DEALERS, list);
+          return list;
+        }).catch(function () { return local; });
+      }
+      return Promise.resolve(local);
     },
     registerAuctionDealer: function (dealer) {
       if (!dealer.company_name || !dealer.biz_no || !dealer.phone) {
@@ -1263,26 +1389,48 @@
       };
       list.unshift(item);
       write(KEYS.AUCTION_DEALERS, list);
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/auction_dealers', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(item)
+        }).then(function (rows) { return (rows && rows[0]) ? rows[0] : item; }).catch(function () { return item; });
+      }
       return Promise.resolve(item);
     },
     updateDealerApproval: function (dealerId, patch) {
       var list = read(KEYS.AUCTION_DEALERS, SEED_AUCTION_DEALERS);
       var d = list.find(function (x) { return x.dealer_id === dealerId; });
       if (!d) return Promise.reject(new Error('공급사를 찾을 수 없습니다.'));
-      if (patch.status) d.status = patch.status;
+      var remotePatch = {};
+      if (patch.status) { d.status = patch.status; remotePatch.status = patch.status; }
       if (patch.status === 'APPROVED') {
         d.approved_at = new Date().toISOString();
         d.approved_by = 'HQ_ADMIN';
+        remotePatch.approved_at = d.approved_at;
+        remotePatch.approved_by = d.approved_by;
       }
-      if (typeof patch.assoc_certified === 'boolean') d.assoc_certified = patch.assoc_certified;
+      if (typeof patch.assoc_certified === 'boolean') { d.assoc_certified = patch.assoc_certified; remotePatch.assoc_certified = patch.assoc_certified; }
       if (patch.education_status) {
         d.education_status = patch.education_status;
-        if (patch.education_status === 'COMPLETED') d.education_completed_at = new Date().toISOString();
+        remotePatch.education_status = patch.education_status;
+        if (patch.education_status === 'COMPLETED') {
+          d.education_completed_at = new Date().toISOString();
+          remotePatch.education_completed_at = d.education_completed_at;
+        }
       }
       if (Array.isArray(patch.allowed_categories) && patch.allowed_categories.length) {
         d.allowed_categories = patch.allowed_categories;
+        remotePatch.allowed_categories = patch.allowed_categories;
       }
       write(KEYS.AUCTION_DEALERS, list);
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/auction_dealers?dealer_id=eq.' + encodeURIComponent(dealerId), {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(remotePatch)
+        }).then(function (rows) { return (rows && rows[0]) ? rows[0] : clone(d); }).catch(function () { return clone(d); });
+      }
       return Promise.resolve(clone(d));
     },
     verifyDealerCredentials: function (bizNoOrPhone, pin) {
@@ -1346,22 +1494,62 @@
       if (g.autoSuspend) d.status = 'SUSPENDED';
 
       write(KEYS.AUCTION_DEALERS, dealers);
+      if (useRemoteDB()) {
+        return Promise.all([
+          sbFetch('/rest/v1/partner_evaluations', { method: 'POST', body: JSON.stringify(rec) }).catch(function () {}),
+          sbFetch('/rest/v1/auction_dealers?dealer_id=eq.' + encodeURIComponent(ev.dealer_id), {
+            method: 'PATCH',
+            body: JSON.stringify({
+              eval_quality_score: d.eval_quality_score,
+              eval_schedule_score: d.eval_schedule_score,
+              eval_pricing_score: d.eval_pricing_score,
+              eval_service_score: d.eval_service_score,
+              eval_total_score: d.eval_total_score,
+              review_count: d.review_count,
+              rating: d.rating,
+              penalty_strikes: d.penalty_strikes,
+              grade: d.grade,
+              status: d.status
+            })
+          }).catch(function () {})
+        ]).then(function () { return { evaluation: rec, dealer: clone(d), gradeInfo: g }; });
+      }
       return Promise.resolve({ evaluation: rec, dealer: clone(d), gradeInfo: g });
     },
     getPartnerEvaluations: function (dealerId) {
-      var evals = read(KEYS.PARTNER_EVALUATIONS, []);
-      if (dealerId) evals = evals.filter(function (x) { return x.dealer_id === dealerId; });
-      return Promise.resolve(evals);
+      var local = read(KEYS.PARTNER_EVALUATIONS, []);
+      if (useRemoteDB()) {
+        var qs = dealerId ? ('?dealer_id=eq.' + encodeURIComponent(dealerId) + '&select=*&order=created_at.desc') : '?select=*&order=created_at.desc';
+        return sbFetch('/rest/v1/partner_evaluations' + qs).then(function (rows) {
+          var list = Array.isArray(rows) ? rows : [];
+          if (!dealerId) write(KEYS.PARTNER_EVALUATIONS, list);
+          return list;
+        }).catch(function () {
+          return dealerId ? local.filter(function (x) { return x.dealer_id === dealerId; }) : local;
+        });
+      }
+      if (dealerId) local = local.filter(function (x) { return x.dealer_id === dealerId; });
+      return Promise.resolve(local);
     },
     findFloorPlans: function (complexName, typeSpec) {
-      var plans = read(KEYS.FLOOR_PLANS, []);
       var cn = String(complexName || '').trim().toLowerCase();
       var ts = String(typeSpec || '').trim().toLowerCase();
-      return Promise.resolve(plans.filter(function (fp) {
-        if (cn && String(fp.complex_name || '').toLowerCase().indexOf(cn) === -1) return false;
-        if (ts && String(fp.type_spec || '').toLowerCase().indexOf(ts) === -1) return false;
-        return true;
-      }));
+      var filterFn = function (plans) {
+        return (plans || []).filter(function (fp) {
+          if (cn && String(fp.complex_name || '').toLowerCase().indexOf(cn) === -1) return false;
+          if (ts && String(fp.type_spec || '').toLowerCase().indexOf(ts) === -1) return false;
+          return true;
+        });
+      };
+      var local = read(KEYS.FLOOR_PLANS, []);
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/floor_plans?select=*&order=usage_count.desc').then(function (rows) {
+          var list = Array.isArray(rows) ? rows : [];
+          write(KEYS.FLOOR_PLANS, list);
+          return filterFn(list);
+        }).catch(function () { return filterFn(local); });
+      }
+      return Promise.resolve(filterFn(local));
     },
 
     // --- 전국 24시콜 기준 실시간 화물 운임 계산 엔진 (1톤 표준) ---

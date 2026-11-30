@@ -132,7 +132,7 @@ CREATE TABLE IF NOT EXISTS products (
 -- 7. QR 영업자 1년간 수익 배분 실적
 CREATE TABLE IF NOT EXISTS affiliate_sales (
   sale_id           TEXT PRIMARY KEY,
-  agent_id          TEXT NOT NULL REFERENCES agents(agent_id) ON UPDATE CASCADE,
+  agent_id          TEXT NOT NULL,
   customer_phone    TEXT NOT NULL,
   product_id        TEXT,
   product_name      TEXT NOT NULL,

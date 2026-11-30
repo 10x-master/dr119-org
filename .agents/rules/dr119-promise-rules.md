@@ -26,3 +26,7 @@ description: Dr.119 프로젝트 영구 약속 규칙 및 허위 완료 보고 �
    - 알림톡/문자/카카오 자동 발송·PG 결제 등 백엔드 연동이 없는 기능은 절대 작동한다고 말하지 않는다.
 4. **매 작업 전후 `REQUIREMENTS_TRACKER.md` 필수 대조 및 갱신**
    - 작업 시작 전 프로젝트 루트의 `REQUIREMENTS_TRACKER.md`를 먼저 읽고, 작업 종료 시 실제 검증된 상태만 갱신한다.
+
+## 제4원칙: 대표님 결정 대기 지연 시 사이렌 알림
+- 대표님께 확인·결정을 요청하고 대기할 때 `schedule` 1회성 타이머(60초, `TimerCondition: "any"`)를 걸어, 60초 내 응답이 없으면 Windows 실제 오디오 알람(`(New-Object System.Media.SoundPlayer 'C:\Windows\Media\Alarm01.wav').PlaySync()`)을 재생해 알림을 준다.
+- 대표님이 먼저 응답하면 타이머는 자동 취소된다.
