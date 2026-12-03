@@ -1794,8 +1794,96 @@
         }).then(function (rows) { return (rows && rows[0]) ? rows[0] : rec; }).catch(function () { return rec; });
       }
       return Promise.resolve(rec);
+    },
+
+    // --- 방문자 유입 카운터 및 분석 (page_views) ---
+    listPageViews: function (limit) {
+      var lim = Number(limit) || 1000;
+      var local = read('dr119_page_views', []);
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/page_views?select=*&order=created_at.desc&limit=' + lim).then(function (rows) {
+          var list = Array.isArray(rows) ? rows : [];
+          write('dr119_page_views', list.slice(0, 300));
+          return list;
+        }).catch(function () { return local; });
+      }
+      return Promise.resolve(local);
+    },
+
+    recordPageView: function (meta) {
+      if (typeof window === 'undefined' || !root.location) return Promise.resolve(null);
+      var path = (meta && meta.page_path) || (root.location.pathname || '/').split('/').pop() || 'index.html';
+      if (/^admin\.html$/i.test(path)) return Promise.resolve(null);
+
+      // 동일 페이지 10초 이내 중복 새로고침 방지
+      try {
+        var dedupKey = 'dr119_pv_last_' + path;
+        var lastAt = Number(sessionStorage.getItem(dedupKey) || '0');
+        if (Date.now() - lastAt < 10000) return Promise.resolve(null);
+        sessionStorage.setItem(dedupKey, String(Date.now()));
+      } catch (e) {}
+
+      var vid = '';
+      try {
+        vid = localStorage.getItem('dr119_vid') || '';
+        if (!vid) {
+          vid = 'V' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 7).toUpperCase();
+          localStorage.setItem('dr119_vid', vid);
+        }
+      } catch (e) { vid = 'V' + Date.now().toString(36); }
+
+      var qs = new URLSearchParams(root.location.search || '');
+      var attr = read(KEYS.ATTRIBUTION, null);
+      var agentId = sanitizeAgentId(qs.get('agent_id') || qs.get('ref') || qs.get('sponsor') || (attr && attr.agent_id));
+      var refRaw = (meta && meta.referrer !== undefined) ? meta.referrer : (typeof document !== 'undefined' ? (document.referrer || '') : '');
+      var refLabel = '직접 접속';
+      if (refRaw) {
+        if (/kakao/i.test(refRaw)) refLabel = '카카오톡/카카오';
+        else if (/naver/i.test(refRaw)) refLabel = '네이버';
+        else if (/google/i.test(refRaw)) refLabel = '구글';
+        else if (/youtube|youtu\.be/i.test(refRaw)) refLabel = '유튜브';
+        else if (/dr119\.org|10x-master\.github\.io/i.test(refRaw)) refLabel = '내부 이동';
+        else {
+          try { refLabel = new URL(refRaw).hostname; } catch (e) { refLabel = refRaw.slice(0, 40); }
+        }
+      }
+      var ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+      var deviceType = /Mobi|Android|iPhone|iPad|iPod/i.test(ua) ? 'MOBILE' : 'DESKTOP';
+
+      var rec = {
+        id: 'PV-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase(),
+        visitor_id: vid,
+        page_path: path,
+        agent_id: agentId,
+        referrer: refLabel,
+        device_type: deviceType,
+        created_at: new Date().toISOString()
+      };
+      var local = read('dr119_page_views', []);
+      local.unshift(rec);
+      write('dr119_page_views', local.slice(0, 300));
+
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/page_views', {
+          method: 'POST',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify(rec)
+        }).then(function () { return rec; }).catch(function () { return rec; });
+      }
+      return Promise.resolve(rec);
     }
   };
+
+  // 공개 페이지 자동 방문 카운팅 (admin.html 및 Node/테스트 환경 자동 제외)
+  if (typeof window !== 'undefined' && typeof document !== 'undefined' && root.location && !/admin\.html/i.test(root.location.pathname || '')) {
+    try {
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { api.recordPageView(); });
+      } else {
+        api.recordPageView();
+      }
+    } catch (e) {}
+  }
 
   /* ------------------------------------------------------------
    * 본사 Super Admin 인증 (SHA-256 해시 검증, 평문 비노출)

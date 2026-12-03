@@ -51,16 +51,18 @@
       api.getAuctionDealers ? api.getAuctionDealers() : Promise.resolve([]),
       api.listPartnerLeads ? api.listPartnerLeads() : Promise.resolve([]),
       api.listPartnerCommunity ? api.listPartnerCommunity() : Promise.resolve([]),
-      api.listTopsonicInquiries ? api.listTopsonicInquiries() : Promise.resolve([])
+      api.listTopsonicInquiries ? api.listTopsonicInquiries() : Promise.resolve([]),
+      api.listPageViews ? api.listPageViews(1000) : Promise.resolve([])
     ]).then(function (r) {
       state.orders = r[0]; state.partners = r[1]; state.margins = r[2]; state.contracts = r[3]; state.penalties = r[4];
       state.products = r[5] || []; state.affiliateSales = r[6] || [];
       state.auctions = r[7] || []; state.auctionDealers = r[8] || [];
       state.partnerLeads = r[9] || []; state.partnerCommunity = r[10] || [];
       state.topsonicInquiries = r[11] || [];
+      state.pageViews = r[12] || [];
     });
   }
-  function renderAll() { renderOrders(); renderBilling(); renderMargins(); renderContracts(); renderPartners(); renderNetwork(); renderPartnerMgmt(); renderAuctionsAdmin(); renderProducts(); renderAffiliateSales(); }
+  function renderAll() { renderOrders(); renderBilling(); renderMargins(); renderContracts(); renderPartners(); renderNetwork(); renderPartnerMgmt(); renderAnalytics(); renderAuctionsAdmin(); renderProducts(); renderAffiliateSales(); }
 
   /* ------------------------------------------------------------ 탭 */
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
@@ -675,6 +677,230 @@
           '</tr>';
       }).join('') : '<tr><td colspan="6" class="empty">접수된 탑소닉 직접 상담 신청이 없습니다.</td></tr>';
     }
+  }
+
+  /* ============================================================
+   * 4-2. 방문자 유입 카운터 · 상세 트래픽 분석 (GA4·네이버 애널리틱스)
+   * ============================================================ */
+  function kstDateKey(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    var kst = new Date(d.getTime() + 9 * 3600 * 1000);
+    return kst.toISOString().slice(0, 10);
+  }
+  function kstHour(iso) {
+    if (!iso) return 0;
+    var d = new Date(iso);
+    var kst = new Date(d.getTime() + 9 * 3600 * 1000);
+    return kst.getUTCHours();
+  }
+  var PAGE_LABEL_MAP = {
+    'index.html': '메인 · 긴급 수리 접수 (index.html)',
+    'landing.html': '탑소닉 공식 브랜드관 (landing.html)',
+    'story.html': '현장의 진솔한 호소문 (story.html)',
+    'portfolio.html': 'AS·설치 현장 포트폴리오 (portfolio.html)',
+    'interior-partner.html': '인테리어 사업자 제안 (interior-partner.html)',
+    'partner-apply.html': '영업 파트너 가입·키트 (partner-apply.html)',
+    'partner-hub.html': '파트너 수익·커뮤니티 허브 (partner-hub.html)',
+    'auction.html': '역경매·인테리어 견적 (auction.html)'
+  };
+
+  function renderAnalytics() {
+    var kpiBox = $('#an-kpis');
+    if (!kpiBox) return;
+    var allViews = state.pageViews || [];
+    var todayKey = kstDateKey(new Date().toISOString());
+
+    // 상단 탭 배지: 오늘 방문 PV
+    var todayViews = allViews.filter(function (v) { return kstDateKey(v.created_at) === todayKey; });
+    var badgePv = $('#badge-today-pv');
+    if (badgePv) badgePv.textContent = String(todayViews.length);
+
+    // 기간 필터링
+    var rangeSel = $('#an-range');
+    var range = rangeSel ? rangeSel.value : '7D';
+    var nowMs = Date.now();
+    var cutoffMs = range === 'TODAY' ? Date.parse(todayKey + 'T00:00:00+09:00')
+      : (range === '7D' ? nowMs - 7 * 86400000
+      : (range === '30D' ? nowMs - 30 * 86400000 : 0));
+
+    var views = cutoffMs ? allViews.filter(function (v) { return Date.parse(v.created_at) >= cutoffMs; }) : allViews.slice();
+    var totalPV = views.length;
+    var uvMap = {};
+    var mobileCnt = 0;
+    var qrCnt = 0;
+    views.forEach(function (v) {
+      uvMap[v.visitor_id] = (uvMap[v.visitor_id] || 0) + 1;
+      if (v.device_type === 'MOBILE') mobileCnt++;
+      if (v.agent_id) qrCnt++;
+    });
+    var totalUV = Object.keys(uvMap).length;
+    var returnUV = Object.keys(uvMap).filter(function (k) { return uvMap[k] >= 2; }).length;
+    var returnPct = totalUV ? Math.round((returnUV / totalUV) * 100) : 0;
+    var mobilePct = totalPV ? Math.round((mobileCnt / totalPV) * 100) : 0;
+    var qrPct = totalPV ? Math.round((qrCnt / totalPV) * 100) : 0;
+
+    // 전환 건수 (동일 기간 AS 접수 + 역경매 + 파트너 가입 + 탑소닉 상담)
+    var inRange = function (arr) {
+      return (arr || []).filter(function (x) { return !cutoffMs || Date.parse(x.created_at) >= cutoffMs; }).length;
+    };
+    var convCount = inRange(state.orders) + inRange(state.auctions) + inRange(state.partnerLeads) + inRange(state.topsonicInquiries);
+    var cvr = totalUV ? ((convCount / totalUV) * 100).toFixed(1) : '0.0';
+
+    kpiBox.innerHTML =
+      '<div class="kpi accent"><div class="label">기간 페이지뷰 (PV)</div><div class="value">' + totalPV.toLocaleString('ko-KR') + '</div><div class="sub">오늘 ' + todayViews.length + '회 · 누적 ' + allViews.length + '회</div></div>' +
+      '<div class="kpi"><div class="label">순 방문자 (UV)</div><div class="value">' + totalUV.toLocaleString('ko-KR') + '명</div><div class="sub">재방문율 ' + returnPct + '% (' + returnUV + '명)</div></div>' +
+      '<div class="kpi"><div class="label">실제 전환율 (CVR)</div><div class="value">' + cvr + '%</div><div class="sub">접수·경매·가입·상담 ' + convCount + '건</div></div>' +
+      '<div class="kpi"><div class="label">QR·파트너 유입</div><div class="value">' + qrPct + '%</div><div class="sub">QR 유입 ' + qrCnt + '회 · 모바일 ' + mobilePct + '%</div></div>';
+
+    // 1) 최근 14일 일별 바 차트
+    var dailyEl = $('#an-daily-chart');
+    if (dailyEl) {
+      var days = [];
+      for (var i = 13; i >= 0; i--) {
+        var dk = kstDateKey(new Date(nowMs - i * 86400000).toISOString());
+        days.push({ key: dk, label: dk.slice(5), count: 0 });
+      }
+      var dayIdx = {};
+      days.forEach(function (d, idx) { dayIdx[d.key] = idx; });
+      allViews.forEach(function (v) {
+        var idx = dayIdx[kstDateKey(v.created_at)];
+        if (idx !== undefined) days[idx].count++;
+      });
+      var maxD = Math.max.apply(null, days.map(function (d) { return d.count; }).concat([1]));
+      dailyEl.innerHTML = days.map(function (d) {
+        var h = Math.max(4, Math.round((d.count / maxD) * 125));
+        var isToday = d.key === todayKey;
+        return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;">' +
+          '<span style="font-size:0.7rem;font-weight:800;color:' + (isToday ? '#a50034' : '#475569') + ';">' + (d.count || '') + '</span>' +
+          '<div title="' + d.key + ': ' + d.count + '회" style="width:100%;max-width:26px;height:' + h + 'px;background:' + (isToday ? '#a50034' : '#1e293b') + ';border-radius:4px 4px 0 0;"></div>' +
+          '<span style="font-size:0.65rem;color:#64748b;white-space:nowrap;">' + d.label + '</span>' +
+        '</div>';
+      }).join('');
+    }
+
+    // 2) 시간대별(0~23시) 바 차트
+    var hourlyEl = $('#an-hourly-chart');
+    if (hourlyEl) {
+      var hrs = new Array(24).fill(0);
+      views.forEach(function (v) { hrs[kstHour(v.created_at)]++; });
+      var maxH = Math.max.apply(null, hrs.concat([1]));
+      hourlyEl.innerHTML = hrs.map(function (cnt, hr) {
+        var h = Math.max(3, Math.round((cnt / maxH) * 125));
+        return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;">' +
+          '<div title="' + hr + '시: ' + cnt + '회" style="width:100%;height:' + h + 'px;background:' + (cnt ? '#0f766e' : '#e2e8f0') + ';border-radius:3px 3px 0 0;"></div>' +
+          '<span style="font-size:0.62rem;color:#64748b;">' + (hr % 3 === 0 ? hr : '') + '</span>' +
+        '</div>';
+      }).join('');
+    }
+
+    // 3) 페이지별 분석
+    var pMap = {};
+    views.forEach(function (v) {
+      var p = v.page_path || 'index.html';
+      if (!pMap[p]) pMap[p] = { pv: 0, uvs: {} };
+      pMap[p].pv++;
+      pMap[p].uvs[v.visitor_id] = true;
+    });
+    var pRows = Object.keys(pMap).map(function (k) {
+      return { path: k, pv: pMap[k].pv, uv: Object.keys(pMap[k].uvs).length };
+    }).sort(function (a, b) { return b.pv - a.pv; });
+    var pTb = $('#an-pages-table tbody');
+    if (pTb) {
+      pTb.innerHTML = pRows.length ? pRows.map(function (r) {
+        var pct = totalPV ? Math.round((r.pv / totalPV) * 100) : 0;
+        return '<tr><td><strong>' + esc(PAGE_LABEL_MAP[r.path] || r.path) + '</strong></td>' +
+          '<td class="num"><strong>' + r.pv + '</strong></td>' +
+          '<td class="num">' + r.uv + '</td>' +
+          '<td class="num">' + pct + '%</td></tr>';
+      }).join('') : '<tr><td colspan="4" class="empty">수집된 방문 기록이 없습니다.</td></tr>';
+    }
+
+    // 4) 유입 채널(Referrer) 및 기기 분석
+    var rMap = {};
+    views.forEach(function (v) {
+      var r = v.referrer || '직접 접속';
+      if (!rMap[r]) rMap[r] = { pv: 0, mob: 0, pc: 0 };
+      rMap[r].pv++;
+      if (v.device_type === 'MOBILE') rMap[r].mob++; else rMap[r].pc++;
+    });
+    var rRows = Object.keys(rMap).map(function (k) {
+      return { ref: k, pv: rMap[k].pv, mob: rMap[k].mob, pc: rMap[k].pc };
+    }).sort(function (a, b) { return b.pv - a.pv; });
+    var rTb = $('#an-ref-table tbody');
+    if (rTb) {
+      rTb.innerHTML = rRows.length ? rRows.map(function (r) {
+        var pct = totalPV ? Math.round((r.pv / totalPV) * 100) : 0;
+        return '<tr><td><strong>' + esc(r.ref) + '</strong></td>' +
+          '<td class="num"><strong>' + r.pv + '</strong></td>' +
+          '<td class="num">' + r.mob + '</td>' +
+          '<td class="num">' + r.pc + '</td>' +
+          '<td class="num">' + pct + '%</td></tr>';
+      }).join('') : '<tr><td colspan="5" class="empty">유입 경로 데이터가 없습니다.</td></tr>';
+    }
+
+    // 5) QR/파트너 코드별 유입 & 전환
+    var aMap = {};
+    views.forEach(function (v) {
+      var aid = v.agent_id || '(직접 유입)';
+      if (!aMap[aid]) aMap[aid] = { pv: 0, uvs: {}, conv: 0 };
+      aMap[aid].pv++;
+      aMap[aid].uvs[v.visitor_id] = true;
+    });
+    (state.orders || []).forEach(function (o) {
+      if (cutoffMs && Date.parse(o.created_at) < cutoffMs) return;
+      var aid = (o.attribution && o.attribution.agent_id) || '(직접 유입)';
+      if (!aMap[aid]) aMap[aid] = { pv: 0, uvs: {}, conv: 0 };
+      aMap[aid].conv++;
+    });
+    var aRows = Object.keys(aMap).map(function (k) {
+      return { aid: k, pv: aMap[k].pv, uv: Object.keys(aMap[k].uvs).length, conv: aMap[k].conv };
+    }).sort(function (a, b) { return b.pv - a.pv; });
+    var aTb = $('#an-agent-table tbody');
+    if (aTb) {
+      aTb.innerHTML = aRows.length ? aRows.map(function (r) {
+        var rate = r.uv ? ((r.conv / r.uv) * 100).toFixed(1) + '%' : '-';
+        return '<tr><td class="mono"><strong>' + esc(r.aid) + '</strong></td>' +
+          '<td class="num">' + r.pv + '</td>' +
+          '<td class="num">' + r.uv + '</td>' +
+          '<td class="num"><strong>' + r.conv + '건</strong></td>' +
+          '<td class="num">' + rate + '</td></tr>';
+      }).join('') : '<tr><td colspan="5" class="empty">QR 유입 데이터가 없습니다.</td></tr>';
+    }
+
+    // 6) 실시간 방문 로그 (최신 40건)
+    var lTb = $('#an-log-table tbody');
+    if (lTb) {
+      lTb.innerHTML = views.slice(0, 40).map(function (v) {
+        return '<tr>' +
+          '<td>' + fmtDate(v.created_at) + '</td>' +
+          '<td><strong>' + esc(v.page_path) + '</strong></td>' +
+          '<td>' + esc(v.referrer || '직접 접속') + '</td>' +
+          '<td><span class="chip">' + esc(v.device_type || 'DESKTOP') + '</span></td>' +
+          '<td class="mono">' + (v.agent_id ? esc(v.agent_id) : '<span class="hint">-</span>') + '</td>' +
+          '<td class="mono hint">' + esc(String(v.visitor_id || '').slice(0, 10)) + '</td>' +
+        '</tr>';
+      }).join('') || '<tr><td colspan="6" class="empty">실시간 방문 로그가 없습니다.</td></tr>';
+    }
+  }
+
+  var anRangeSel = $('#an-range');
+  if (anRangeSel) anRangeSel.addEventListener('change', renderAnalytics);
+  var anRefreshBtn = $('#btn-an-refresh');
+  if (anRefreshBtn) anRefreshBtn.addEventListener('click', function () { refresh(); toast('방문자 분석 데이터를 새로고침했습니다.'); });
+  var anCsvBtn = $('#btn-an-csv');
+  if (anCsvBtn) {
+    anCsvBtn.addEventListener('click', function () {
+      var rows = [['방문시각', '페이지', '유입채널', '기기', 'QR코드', '방문자ID']].concat((state.pageViews || []).map(function (v) {
+        return [v.created_at || '', v.page_path || '', v.referrer || '', v.device_type || '', v.agent_id || '', v.visitor_id || ''];
+      }));
+      var csv = '\uFEFF' + D.toCSV(rows);
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'dr119-analytics-' + kstDateKey(new Date().toISOString()) + '.csv';
+      a.click();
+    });
   }
 
   var pmPartnersTable = $('#pm-partners-table tbody');

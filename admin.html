@@ -21,6 +21,7 @@
         <button role="tab" class="tab" aria-selected="false" aria-controls="tab-margins" id="t-margins">마진 세팅</button>
         <button role="tab" class="tab" aria-selected="false" aria-controls="tab-network" id="t-network">센터·닥터·교육 관리</button>
         <button role="tab" class="tab" aria-selected="false" aria-controls="tab-partner-mgmt" id="t-partner-mgmt">파트너·키트·커뮤니티 <span class="count" id="badge-partner-open" data-zero>0</span></button>
+        <button role="tab" class="tab" aria-selected="false" aria-controls="tab-analytics" id="t-analytics">방문자·유입 분석 <span class="count" id="badge-today-pv">0</span></button>
         <button role="tab" class="tab" aria-selected="false" aria-controls="tab-auctions" id="t-auctions">역경매·인테리어·평가 <span class="count" id="badge-pending-dealers" data-zero>0</span></button>
         <button role="tab" class="tab" aria-selected="false" aria-controls="tab-products" id="t-products">제휴사 상품·1년 수익 배분</button>
       </nav>
@@ -353,6 +354,79 @@
                 <th>접수일시</th><th>관심 제품</th><th>설치 지역</th><th>고객 연락처</th><th>유입 QR</th><th>상태</th>
               </tr>
             </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ===================== 4-2. 방문자 유입 카운터 및 상세 분석 (GA4·네이버 애널리틱스 벤치마킹) ===================== -->
+    <section id="tab-analytics" role="tabpanel" aria-labelledby="t-analytics" class="panel" hidden>
+      <div class="panel-head">
+        <h1>방문자 유입 카운터 · 상세 트래픽 분석 <small style="font-size:0.84rem;font-weight:600;color:#64748b;">· PV/UV · 신규/재방문 · 시간대·일별 · QR·전환율</small></h1>
+        <div class="filters">
+          <label>분석 기간
+            <select id="an-range">
+              <option value="TODAY">오늘 (KST)</option>
+              <option value="7D" selected>최근 7일</option>
+              <option value="30D">최근 30일</option>
+              <option value="ALL">전체 누적</option>
+            </select>
+          </label>
+          <button type="button" class="btn primary" id="btn-an-refresh">실시간 새로고침</button>
+          <button type="button" class="btn" id="btn-an-csv">분석 CSV 다운로드</button>
+        </div>
+      </div>
+
+      <div class="kpis" id="an-kpis"></div>
+
+      <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-bottom:18px;">
+        <article class="card">
+          <h2>일별 방문 추이 (최근 14일 · KST)</h2>
+          <div id="an-daily-chart" style="display:flex;align-items:flex-end;gap:6px;height:170px;padding:12px 4px 4px;border-bottom:1px solid #e5e5e5;"></div>
+        </article>
+        <article class="card">
+          <h2>시간대별 유입 분포 (0시~23시 · KST)</h2>
+          <div id="an-hourly-chart" style="display:flex;align-items:flex-end;gap:3px;height:170px;padding:12px 4px 4px;border-bottom:1px solid #e5e5e5;"></div>
+        </article>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;">
+        <article class="card">
+          <h2>① 페이지별 방문 순위 (PV · 순방문자 UV · 점유율)</h2>
+          <div class="table-wrap">
+            <table class="grid compact" id="an-pages-table">
+              <thead><tr><th>페이지</th><th class="num">페이지뷰(PV)</th><th class="num">순방문자(UV)</th><th class="num">점유율</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="card">
+          <h2>② 유입 경로(Referrer) &amp; 기기 분석</h2>
+          <div class="table-wrap">
+            <table class="grid compact" id="an-ref-table">
+              <thead><tr><th>유입 채널</th><th class="num">방문(PV)</th><th class="num">모바일</th><th class="num">PC</th><th class="num">비중</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <article class="card" style="margin-bottom:18px;">
+        <h2>③ QR · 영업 파트너 코드별 유입 및 실제 전환 성과</h2>
+        <div class="table-wrap">
+          <table class="grid compact" id="an-agent-table">
+            <thead><tr><th>파트너 코드 (agent_id)</th><th class="num">QR 유입(PV)</th><th class="num">순방문자(UV)</th><th class="num">AS 접수 전환</th><th class="num">전환율</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>④ 실시간 방문자 로그 (최신 40건)</h2>
+        <div class="table-wrap">
+          <table class="grid compact" id="an-log-table">
+            <thead><tr><th>방문시각(KST)</th><th>페이지</th><th>유입 채널</th><th>기기</th><th>QR 코드</th><th>방문자 ID</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>

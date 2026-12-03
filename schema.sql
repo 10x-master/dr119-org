@@ -307,6 +307,19 @@ CREATE TABLE IF NOT EXISTS partner_community (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 15. 방문자 유입 카운터 및 분석 (PV/UV, 페이지별, QR agent_id별, 유입경로별)
+CREATE TABLE IF NOT EXISTS page_views (
+  id          TEXT PRIMARY KEY,
+  visitor_id  TEXT NOT NULL,
+  page_path   TEXT NOT NULL,
+  agent_id    TEXT,
+  referrer    TEXT NOT NULL DEFAULT '',
+  device_type TEXT NOT NULL DEFAULT 'DESKTOP',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_page_views_created ON page_views (created_at DESC);
+
 -- ============================================================================
 -- Supabase RLS (Row Level Security) 및 PostgREST anon/authenticated 권한
 -- ============================================================================
