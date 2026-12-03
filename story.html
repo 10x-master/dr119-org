@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>포장된 말은 버리겠습니다 — 초음파세척기 현장의 진짜 민낯 | Dr.119</title>
+  <meta name="description" content="수년간 초음파세척기 ODM 제조와 실제 사후관리(AS) 현장을 직접 뛰며 겪은 업계의 민낯과 고장률 제로(0%)를 향한 진솔한 호소문입니다.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="포장된 말은 버리겠습니다. 초음파세척기 현장의 진짜 민낯을 말씀드립니다.">
+  <meta property="og:description" content="기본 4품·출동 관리비 100만 원 구조, 저가 부품 원가 후려치기 거절, 기만 영업 행태까지 — 현장의 진짜 이야기를 솔직하게 전합니다.">
+  <meta property="og:url" content="https://dr119.org/story.html">
+  <link rel="canonical" href="https://dr119.org/story.html">
+  <link rel="icon" type="image/svg+xml" href="icons/dr119-logo.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #111111;
+      --ink-soft: #2b2b2b;
+      --muted: #666666;
+      --line: #e5e5e5;
+      --red: #ea1917;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; line-height: 1.85; letter-spacing: -0.02em; }
+    a { color: inherit; }
+
+    .top-header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .header-inner {
+      max-width: 960px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 900; font-size: 1.05rem; }
+    .brand img { width: 26px; height: 26px; }
+    .brand strong { color: var(--red); }
+    .nav-links { display: flex; align-items: center; gap: 14px; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+    .nav-links a { text-decoration: none; white-space: nowrap; }
+    .nav-links a:hover { color: var(--ink); }
+
+    .article-wrap {
+      max-width: 740px; margin: 0 auto; padding: 56px 22px 72px;
+    }
+    .kicker {
+      display: inline-block; font-size: 0.8rem; font-weight: 800; color: var(--red);
+      letter-spacing: 0.04em; margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 28px;
+      font-size: clamp(1.65rem, 3.6vw, 2.35rem);
+      font-weight: 900; line-height: 1.32; letter-spacing: -0.035em;
+      word-break: keep-all;
+      padding-bottom: 24px;
+      border-bottom: 2px solid var(--ink);
+    }
+    .letter-body p {
+      margin: 0 0 22px;
+      font-size: 1.04rem;
+      color: var(--ink-soft);
+      word-break: keep-all;
+    }
+    .letter-body strong { color: var(--ink); font-weight: 800; }
+    .letter-body em { font-style: normal; font-weight: 700; color: var(--ink); }
+
+    .quote-callout {
+      margin: 26px 0;
+      padding: 18px 22px;
+      border-left: 3px solid var(--red);
+      background: #ffffff;
+    }
+    .quote-callout p {
+      margin: 0 0 12px;
+      font-size: 0.98rem;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .quote-callout p:last-child { margin-bottom: 0; }
+
+    .highlight-line {
+      margin: 30px 0;
+      padding: 20px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.65;
+      word-break: keep-all;
+    }
+    .highlight-line span { color: var(--red); }
+
+    .cta-box {
+      margin-top: 44px;
+      padding-top: 28px;
+      border-top: 2px solid var(--ink);
+    }
+    .cta-meta {
+      font-size: 0.95rem; font-weight: 800; color: var(--ink); margin: 0 0 18px;
+    }
+    .cta-meta a { color: var(--red); text-decoration: none; }
+    .cta-grid {
+      display: flex; flex-wrap: wrap; gap: 10px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 46px; padding: 0 20px; border-radius: 999px;
+      font-family: inherit; font-size: 0.9rem; font-weight: 800;
+      text-decoration: none; cursor: pointer; border: 1px solid var(--ink);
+      background: #ffffff; color: var(--ink); transition: all 0.15s;
+    }
+    .btn.primary { background: var(--red); border-color: var(--red); color: #ffffff; }
+    .btn.primary:hover { background: #c81412; }
+    .btn.dark { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+    .btn:hover { opacity: 0.9; }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 32px 20px 48px;
+      font-size: 0.82rem; color: var(--muted);
+    }
+    .footer-inner { max-width: 740px; margin: 0 auto; line-height: 1.7; }
+    .footer-inner strong { color: var(--ink); }
+
+    @media (max-width: 640px) {
+      .article-wrap { padding: 34px 18px 56px; }
+      .letter-body p { font-size: 0.98rem; line-height: 1.8; }
+      .cta-grid .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand">
+        <img src="icons/dr119-logo.svg" alt="Dr.119">
+        <span>Dr.<strong>119</strong></span>
+      </a>
+      <nav class="nav-links" aria-label="바로가기">
+        <a href="index.html">수리 접수</a>
+        <a href="landing.html">탑소닉 정품관</a>
+        <a href="partner-apply.html">파트너 안내</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-wrap">
+    <article>
+      <span class="kicker">DR.119 현장의 진솔한 호소문</span>
+      <h1>포장된 말은 버리겠습니다.<br>초음파세척기 현장의 진짜 민낯을 말씀드립니다.</h1>
+
+      <div class="letter-body">
+        <p>수년간 초음파세척기 ODM 제조와 실제 사후관리(AS) 현장을 직접 뛰면서, 도저히 더는 지켜볼 수 없어 진심을 담아 적나라하게 말씀드립니다. 앞으로 저는 화려하게 포장된 영업 멘트 대신, 현장의 진짜 민낯을 그대로 보여드리며 일하겠습니다.</p>
+
+        <p>저는 여러 브랜드의 초음파세척기를 직접 제조해 납품하고, 그 제품의 AS 조직까지 직접 운영해 왔습니다. 그러다 보니 이 업계의 속사정이 손바닥 보듯 훤합니다. 결론부터 말씀드리면, <strong>지금 시중에 나와 있는 상당수 업체의 '완벽 AS'는 말뿐입니다.</strong></p>
+
+        <p>현장을 아는 분들은 다 아실 겁니다. 업소용·가정용 초음파세척기 AS 한 건이 터지면 기본적으로 현장 왕복만 두 번입니다. 고장 난 제품을 수거하러 한 번, 수리해서 다시 설치해 드리러 또 한 번. 무거운 장비를 다루다 보니 기사 두 명이 한 조로 움직여야 하고, 결국 <strong>기본 4품</strong>이 들어갑니다.</p>
+
+        <p>하루 인건비만 계산해도 80만 원, 여기에 차량 유지비와 유류비 10만 원, 식대 5만 원… 정작 부품을 갈고 수리하는 작업은 시작도 안 했는데 이미 <strong>1회 출동 관리비로만 100만 원 가까운 비용</strong>이 붙는 구조입니다.</p>
+
+        <p>더 기가 막힌 건, 막상 고장이 났을 때 <strong>"부품이 없어서 못 고친다"며 발을 빼는 곳들이 수두룩하다</strong>는 사실입니다. 왜 그런지 아십니까? 단순히 부품 재고가 없어서가 아니라, 제대로 진단하고 수리할 기술력 자체가 없기 때문입니다.</p>
+
+        <div class="highlight-line">
+          초음파세척기 회사가 살아남으려면 답은 하나뿐입니다.<br>
+          <span>애초에 고장이 나지 않는 제품을 만드는 것입니다.</span>
+        </div>
+
+        <p>제가 직접 AS 조직을 책임져야 하기에, 저 역시 고장 없는 튼튼한 제품을 만들어야만 버틸 수 있습니다.</p>
+
+        <p>그런데 일부 업체들은 겉보기만 그럴싸하게 보이려고 불필요한 기능을 이것저것 끼워 넣고, 정작 핵심 부품은 수명이 짧은 저가 부품을 씁니다. 제가 장담합니다. 저가 부품에는 명확한 사용 연한이 있어서, 쓰다 보면 무조건 한 번 이상은 고장이 납니다. 그리고 그 수리비와 영업 손실은 고스란히 구매하신 사장님들의 몫으로 돌아갑니다.</p>
+
+        <p>저는 고장률 제로(0%)에 집착하는 <strong>1,000% 극강의 현실주의자(초초초 'T')</strong>입니다. 고장 나는 꼴을 도저히 못 보는 성격이라, 저에게 찾아와 <em>"고장 좀 나도 되니 저가 부품으로 단가만 낮춰서 만들어 달라"</em>고 요구하는 업체와는 아예 상종조차 하지 않습니다.</p>
+
+        <p>영업 현장의 행태 역시 참담합니다. 제가 직접 목격한 곳들의 영업 교육은 고객을 기만하는 수준이었습니다.</p>
+
+        <div class="quote-callout">
+          <p>• 계약서 여백에 깨알 같은 글씨로 독소 조항을 끄적여 놓고 대충 사인하게 만들기</p>
+          <p>• <em>"다른 사장님들이 구경 오실 수 있게 안테나숍처럼 매장만 내어주시면 나중에 부담 없이 구매하실 수 있게 해드리겠다"</em>며 달콤한 말로 현혹하기</p>
+        </div>
+
+        <p>고객을 위하는 마음이 아니라 오직 계약서 한 장 받아내는 법부터 가르칩니다. 그렇게 잘못된 영업을 배운 사람들이 본사가 문을 닫으면 또 다른 브랜드로 옮겨가 똑같은 피해를 반복해서 만들어 내고 있습니다.</p>
+
+        <p>실제로 그런 영업 조직에서 제게 전화를 걸어 <em>"제품을 만들어 달라"</em>고 의뢰할 때가 있습니다. 이야기를 들어보면 고객에 대한 고민은 단 하나도 없고, 오직 저가 부품으로 원가만 후려칠 생각뿐입니다. 저와는 철학 자체가 다르기 때문에 단호히 거래를 거절합니다.</p>
+
+        <p>겉으로 규모가 크다고 홍보하는 업체들, 속을 들여다보면 기본조차 지키지 않는 곳이 너무 많습니다. <strong>초음파세척기는 화려한 말발이 아니라 고장 없이 오래 버티는 본질을 보고 선택하셔야 합니다.</strong></p>
+
+        <p>제대로 된 제품이 무엇인지, 어떤 기준으로 골라야 수리비와 영업 손실 없이 오래 쓰실 수 있는지 궁금하시다면 언제든 편하게 연락 주십시오. 현장에서 직접 부딪히며 겪은 경험을 바탕으로, 가감 없이 솔직하게 도움드리겠습니다.</p>
+      </div>
+
+      <div class="cta-box">
+        <p class="cta-meta">
+          문의 및 상담: <a href="tel:1661-0783">1661-0783</a> &nbsp;|&nbsp; 홈페이지: <a href="https://dr119.org">https://dr119.org</a>
+        </p>
+        <div class="cta-grid">
+          <a href="tel:1661-0783" class="btn primary">1661-0783 바로 상담하기</a>
+          <a href="index.html#intake" class="btn dark">초음파 세척기 긴급 수리 접수</a>
+          <a href="landing.html" class="btn">국산 정품 탑소닉 보기</a>
+          <button type="button" id="btn-copy-story" class="btn">이 글 링크 복사 (카톡 공유)</button>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <p style="margin:0 0 4px;"><strong>주식회사 탑소닉 (Topsonic)</strong> · 대표 고객센터: <a href="tel:1811-7038">1811-7038</a></p>
+      <p style="margin:0 0 4px;"><strong>영업대행: 중소기업사업전환지원단</strong> · 상담 및 문의: <a href="tel:1661-0783">1661-0783</a></p>
+      <p style="margin:0;">© <span id="yr"></span> Dr.119 · 주식회사 탑소닉. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var yr = document.getElementById('yr');
+      if (yr) yr.textContent = String(new Date().getFullYear());
+      var copyBtn = document.getElementById('btn-copy-story');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          var url = 'https://dr119.org/story.html';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(function () {
+              alert('호소문 링크가 복사되었습니다!\n' + url);
+            });
+          } else {
+            prompt('아래 주소를 복사해 공유해 주세요:', url);
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
