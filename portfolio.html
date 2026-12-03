@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AS · 설치 현장 포트폴리오 갤러리 | Dr.119</title>
+  <meta name="description" content="가정용 1볼·2볼 초음파세척기 싱크볼 교체부터 업소용 카페 카운터 타공 시공, 하부 발진기·진동자·디지털 제어기 AS 점검까지 Dr.119 실제 현장 포트폴리오입니다.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Dr.119 초음파세척기 AS · 설치 현장 포트폴리오">
+  <meta property="og:description" content="가정용·업소용 실제 설치 및 발진기·진동자·배관 AS 현장 실사 갤러리">
+  <meta property="og:url" content="https://dr119.org/portfolio.html">
+  <link rel="canonical" href="https://dr119.org/portfolio.html">
+  <link rel="icon" type="image/svg+xml" href="icons/dr119-logo.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #111111;
+      --ink-soft: #333333;
+      --muted: #666666;
+      --line: #e5e5e5;
+      --line-strong: #d4d4d4;
+      --red: #ea1917;
+      --teal: #0f766e;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      line-height: 1.6; letter-spacing: -0.02em;
+    }
+    a { color: inherit; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+    .top-header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .header-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 0; gap: 12px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 900; font-size: 1.1rem; }
+    .brand img { width: 26px; height: 26px; }
+    .brand strong { color: var(--red); }
+    .nav-links { display: flex; align-items: center; gap: 10px; }
+    .nav-btn {
+      display: inline-flex; align-items: center; padding: 7px 14px;
+      border: 1px solid var(--line-strong); border-radius: 999px;
+      font-size: 0.82rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+    }
+    .nav-btn.primary { background: var(--red); border-color: var(--red); color: #ffffff; }
+
+    .hero { padding: 54px 0 36px; border-bottom: 1px solid var(--line); text-align: center; }
+    .eyebrow { display: inline-block; font-size: 0.8rem; font-weight: 800; color: var(--red); letter-spacing: 0.04em; margin-bottom: 10px; }
+    .hero h1 { margin: 0 0 12px; font-size: clamp(1.75rem, 3.6vw, 2.65rem); font-weight: 900; letter-spacing: -0.04em; line-height: 1.25; word-break: keep-all; }
+    .hero p { margin: 0 auto; max-width: 700px; font-size: 0.98rem; color: var(--muted); word-break: keep-all; }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 8px;
+      padding: 28px 0 24px;
+    }
+    .filter-btn {
+      height: 40px; padding: 0 18px; border-radius: 999px;
+      border: 1px solid var(--line-strong); background: #ffffff; color: var(--ink-soft);
+      font-family: inherit; font-size: 0.88rem; font-weight: 800; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn.active { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+    .filter-btn:hover:not(.active) { border-color: var(--ink); color: var(--ink); }
+
+    /* Gallery Grid */
+    .gallery-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+      padding-bottom: 56px;
+    }
+    .pf-card {
+      border-top: 2px solid var(--ink); padding-top: 14px;
+      cursor: pointer; transition: transform 0.15s;
+    }
+    .pf-card:hover { transform: translateY(-2px); }
+    .pf-thumb {
+      position: relative; width: 100%; aspect-ratio: 4 / 3;
+      overflow: hidden; border-radius: 8px; background: #f4f4f4;
+      margin-bottom: 12px;
+    }
+    .pf-thumb img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.25s;
+    }
+    .pf-card:hover .pf-thumb img { transform: scale(1.03); }
+    .pf-tag {
+      display: inline-block; font-size: 0.74rem; font-weight: 800;
+      color: var(--red); margin-bottom: 4px; letter-spacing: 0.02em;
+    }
+    .pf-tag.as { color: var(--teal); }
+    .pf-title { margin: 0 0 6px; font-size: 1.04rem; font-weight: 900; letter-spacing: -0.02em; }
+    .pf-desc { margin: 0; font-size: 0.86rem; color: var(--muted); word-break: keep-all; }
+
+    /* CTA Band */
+    .cta-band {
+      border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line);
+      padding: 44px 0; text-align: center;
+    }
+    .cta-band h2 { margin: 0 0 8px; font-size: 1.45rem; font-weight: 900; }
+    .cta-band p { margin: 0 0 22px; font-size: 0.94rem; color: var(--muted); }
+    .cta-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 46px; padding: 0 22px; border-radius: 999px;
+      font-family: inherit; font-size: 0.9rem; font-weight: 800;
+      text-decoration: none; border: 1px solid var(--ink); background: #ffffff; color: var(--ink);
+    }
+    .btn.red { background: var(--red); border-color: var(--red); color: #ffffff; }
+    .btn.dark { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+
+    /* Lightbox Modal */
+    .lightbox {
+      border: none; padding: 0; background: transparent;
+      max-width: 920px; width: 94%;
+    }
+    .lightbox::backdrop { background: rgba(0, 0, 0, 0.78); }
+    .lb-box {
+      background: #ffffff; border-radius: 12px; overflow: hidden;
+    }
+    .lb-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-bottom: 1px solid var(--line);
+    }
+    .lb-title { font-weight: 900; font-size: 1rem; }
+    .lb-close {
+      background: none; border: none; font-size: 1.4rem; line-height: 1;
+      cursor: pointer; color: var(--ink); padding: 4px 8px;
+    }
+    .lb-img-wrap { background: #111111; display: flex; align-items: center; justify-content: center; max-height: 70vh; }
+    .lb-img-wrap img { max-width: 100%; max-height: 70vh; object-fit: contain; display: block; }
+    .lb-foot {
+      padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .lb-desc { margin: 0; font-size: 0.88rem; color: var(--ink-soft); flex: 1; }
+    .lb-nav { display: flex; gap: 8px; }
+    .lb-nav button {
+      height: 36px; padding: 0 14px; border: 1px solid var(--line-strong);
+      border-radius: 8px; background: #ffffff; font-weight: 800; cursor: pointer;
+    }
+
+    footer { padding: 34px 0 48px; font-size: 0.82rem; color: var(--muted); line-height: 1.7; }
+    footer strong { color: var(--ink); }
+
+    @media (max-width: 900px) { .gallery-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) {
+      .gallery-grid { grid-template-columns: 1fr; }
+      .nav-btn { font-size: 0.76rem; padding: 6px 10px; }
+      .cta-row .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-header">
+    <div class="wrap header-inner">
+      <a href="index.html" class="brand">
+        <img src="icons/dr119-logo.svg" alt="Dr.119">
+        <span>Dr.<strong>119</strong> 현장 포트폴리오</span>
+      </a>
+      <nav class="nav-links" aria-label="바로가기">
+        <a href="story.html" class="nav-btn">진솔한 호소문</a>
+        <a href="index.html#intake" class="nav-btn primary">AS · 수리 접수</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <span class="eyebrow">100% REAL FIELD PORTFOLIO</span>
+        <h1>초음파세척기 실제 설치 · AS 현장 포트폴리오</h1>
+        <p>
+          말로만 하는 홍보가 아닌 실제 현장 기록입니다. 가정용 1볼·2볼 싱크볼 교체부터
+          업소용 카페 카운터 정밀 타공, 하부 초음파 발진기·진동자·디지털 제어기 점검·수리 현장까지 그대로 공개합니다.
+        </p>
+      </div>
+    </section>
+
+    <section class="wrap">
+      <div class="filter-bar" role="tablist" aria-label="현장 분류 필터">
+        <button type="button" class="filter-btn active" data-cat="ALL">전체 현장 (10)</button>
+        <button type="button" class="filter-btn" data-cat="HOME">가정용 초음파세척기 (4)</button>
+        <button type="button" class="filter-btn" data-cat="AS">AS · 발진기 · 배관 점검 (4)</button>
+        <button type="button" class="filter-btn" data-cat="CAFE">업소용 카페 · 카운터 시공 (2)</button>
+      </div>
+
+      <div class="gallery-grid" id="pf-grid"></div>
+    </section>
+
+    <section class="cta-band">
+      <div class="wrap">
+        <h2>내 매장 · 우리 집도 정확하게 진단받고 설치·수리하세요</h2>
+        <p>제조사·기종 상관없이 고장 진단부터 가정용·업소용 정품 설치까지 현장을 아는 전문가가 직접 안내해 드립니다.</p>
+        <div class="cta-row">
+          <a href="index.html#intake" class="btn red">초음파 세척기 긴급 AS 접수</a>
+          <a href="landing.html" class="btn dark">국산 정품 탑소닉 제품 보기</a>
+          <a href="tel:1661-0783" class="btn">1661-0783 바로 전화 상담</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="pf-lightbox" class="lightbox" aria-label="현장 사진 확대 보기">
+    <div class="lb-box">
+      <div class="lb-head">
+        <span class="lb-title" id="lb-title"></span>
+        <button type="button" class="lb-close" id="lb-close" aria-label="닫기">×</button>
+      </div>
+      <div class="lb-img-wrap">
+        <img id="lb-img" src="" alt="">
+      </div>
+      <div class="lb-foot">
+        <p class="lb-desc" id="lb-desc"></p>
+        <div class="lb-nav">
+          <button type="button" id="lb-prev">← 이전</button>
+          <button type="button" id="lb-next">다음 →</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <footer>
+    <div class="wrap">
+      <p style="margin:0 0 4px;"><strong>주식회사 탑소닉 (Topsonic)</strong> · 대표 고객센터: <a href="tel:1811-7038">1811-7038</a></p>
+      <p style="margin:0 0 4px;"><strong>영업대행: 중소기업사업전환지원단</strong> · AS 및 설치 상담: <a href="tel:1661-0783">1661-0783</a></p>
+      <p style="margin:0;">© <span id="yr"></span> Dr.119 · 주식회사 탑소닉. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var yr = document.getElementById('yr');
+      if (yr) yr.textContent = String(new Date().getFullYear());
+
+      var ITEMS = [
+        {
+          cat: 'HOME', tag: '가정용 설치 완료',
+          title: '가정용 싱크볼 교체형 초음파세척기 (블루 LED 가동)',
+          desc: '기존 주방 싱크볼을 초음파세척기 전용 볼로 교체 시공한 뒤, 블루 LED 전원 터치 및 정상 초음파 발진까지 시운전 완료한 현장입니다.',
+          src: 'images/portfolio/home-led-active.jpg'
+        },
+        {
+          cat: 'HOME', tag: '가정용 2볼 · 용인 현장',
+          title: '가정용 2볼 초음파세척기 및 하부 발진기 통합 설치',
+          desc: '용인 주거 주방에 2볼 초음파세척기를 설치하고, 하부 수납장 내부에 발진기와 급배수 배관을 깔끔하게 마감한 사례입니다.',
+          src: 'images/portfolio/home-2bowl-yongin.jpg'
+        },
+        {
+          cat: 'HOME', tag: '가정용 1볼 교체형',
+          title: '소형·일반 주방 맞춤형 1볼 초음파세척기 시공',
+          desc: '공간 제약이 있는 일반 가정 싱크대 규격에 맞춰 1볼 초음파세척기로 정밀 교체 설치한 현장입니다.',
+          src: 'images/portfolio/home-1bowl.jpg'
+        },
+        {
+          cat: 'HOME', tag: '아파트 쇼룸 전시',
+          title: '수원 아파트 쇼룸 주방 초음파세척기 전시 설치',
+          desc: '주거 인테리어 모델하우스·쇼룸 주방 상판에 맞춰 빌트인 싱크볼 교체형 초음파세척기를 시공한 사례입니다.',
+          src: 'images/portfolio/apt-showroom.jpg'
+        },
+        {
+          cat: 'AS', tag: 'AS · 발진기 점검 (동탄)',
+          title: '싱크대 하부 초음파 발진기 · 트랜스듀서 배선 시공 및 점검',
+          desc: '고장 예방의 핵심인 하부 초음파 발진기(제너레이터) 고정, 전원·진동자 배선 절연 및 출력 안정성 점검 장면입니다.',
+          src: 'images/portfolio/as-generator-dongtan.jpg'
+        },
+        {
+          cat: 'AS', tag: 'AS · 현장 배관 시공 (독산동)',
+          title: '전문 기사의 싱크대 하부 급수·배수 배관 정밀 시공',
+          desc: '누수 없는 장기 사용을 위해 현장 전문 기사가 싱크대 하부 급수·배수 트랩과 연결 배관을 직접 시공·검수하는 모습입니다.',
+          src: 'images/portfolio/as-plumbing-doksan.jpg'
+        },
+        {
+          cat: 'AS', tag: 'AS · 진동자 모듈 점검 (부산)',
+          title: '하부 초음파 진동자(트랜스듀서) 모듈 및 배선 정밀 점검',
+          desc: '부산 아파트 볼교체 현장에서 싱크볼 하부 진동자 부착 상태, 발진기 출력 배선 및 누전 안전을 정밀 점검한 장면입니다.',
+          src: 'images/portfolio/as-transducer-busan.jpg'
+        },
+        {
+          cat: 'AS', tag: 'AS · 제어기 출력 진단 (부산)',
+          title: '디지털 초음파 제어기 패널 출력(70%) · 타이머 작동 검수',
+          desc: '디지털 제어기(POWER 070%, OP TIME 002M)의 출력 안정성, 타이머 동작 및 발진 주파수를 실측 확인하는 검수 과정입니다.',
+          src: 'images/portfolio/as-controller-busan.jpg'
+        },
+        {
+          cat: 'CAFE', tag: '업소용 카페 · 강남 현장',
+          title: '강남 프랜차이즈 카페 바 2볼 초음파세척기 볼교체 완료',
+          desc: '회전율이 높은 강남 대형 카페 바(Bar) 라인에 2볼 초음파세척기를 맞춤 교체 설치하여 컵·식기 세척 효율을 높인 현장입니다.',
+          src: 'images/portfolio/cafe-2bowl-gangnam.jpg'
+        },
+        {
+          cat: 'CAFE', tag: '업소용 정밀 타공 시공',
+          title: '업소용 카운터 상판·수납장 정밀 타공 및 절단 시공',
+          desc: '기존 매장 카운터를 훼손하지 않고 정확한 규격으로 직쏘 절단·타공하여 초음파세척기를 매립 시공하는 현장 모습입니다.',
+          src: 'images/portfolio/cafe-counter-cut.jpg'
+        }
+      ];
+
+      var grid = document.getElementById('pf-grid');
+      var dlg = document.getElementById('pf-lightbox');
+      var lbTitle = document.getElementById('lb-title');
+      var lbImg = document.getElementById('lb-img');
+      var lbDesc = document.getElementById('lb-desc');
+      var currentList = ITEMS.slice();
+      var currentIdx = 0;
+
+      function render(cat) {
+        currentList = (cat === 'ALL') ? ITEMS.slice() : ITEMS.filter(function (x) { return x.cat === cat; });
+        grid.innerHTML = currentList.map(function (item, idx) {
+          return '<article class="pf-card" data-idx="' + idx + '">' +
+            '<div class="pf-thumb"><img src="' + item.src + '" alt="' + item.title + '" loading="lazy"></div>' +
+            '<span class="pf-tag ' + (item.cat === 'AS' ? 'as' : '') + '">' + item.tag + '</span>' +
+            '<h3 class="pf-title">' + item.title + '</h3>' +
+            '<p class="pf-desc">' + item.desc + '</p>' +
+          '</article>';
+        }).join('');
+      }
+
+      function showLightbox(idx) {
+        if (!currentList.length) return;
+        currentIdx = (idx + currentList.length) % currentList.length;
+        var item = currentList[currentIdx];
+        lbTitle.textContent = '[' + item.tag + '] ' + item.title;
+        lbImg.src = item.src;
+        lbImg.alt = item.title;
+        lbDesc.textContent = item.desc;
+        if (dlg && !dlg.open) dlg.showModal();
+      }
+
+      grid.addEventListener('click', function (e) {
+        var card = e.target.closest('.pf-card');
+        if (!card) return;
+        showLightbox(Number(card.getAttribute('data-idx')) || 0);
+      });
+
+      document.querySelectorAll('.filter-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.filter-btn').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          render(btn.getAttribute('data-cat'));
+        });
+      });
+
+      document.getElementById('lb-close').addEventListener('click', function () { dlg.close(); });
+      document.getElementById('lb-prev').addEventListener('click', function () { showLightbox(currentIdx - 1); });
+      document.getElementById('lb-next').addEventListener('click', function () { showLightbox(currentIdx + 1); });
+      dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+
+      render('ALL');
+    })();
+  </script>
+</body>
+</html>
