@@ -1808,6 +1808,30 @@ body {
   backdrop-filter: blur(4px);
 }
 
+@media (max-width: 1360px) and (min-width: 901px) {
+  .floating-dock { right: 4px; padding: 4px; }
+  .float-btn { width: 56px; padding: 6px 2px; }
+}
+@media (max-width: 768px) {
+  .top-stage { padding-top: 12px !important; }
+  .mobile-bottom-bar { z-index: 9999 !important; }
+  .site-header { position: sticky; top: 0; z-index: 1000; }
+  .header-nav.open {
+    display: flex !important;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    gap: 10px;
+    background: #ffffff;
+    border-bottom: 1px solid #e5e5e5;
+    padding: 14px 20px;
+    z-index: 1001;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+  }
+}
+
 @media print {
   html, body { background: #ffffff !important; color: #000000 !important; font-size: 11pt; }
   .site-header { position: static; border-bottom: 1pt solid #000; }

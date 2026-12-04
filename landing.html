@@ -549,6 +549,26 @@
       z-index: 200;
       display: none;
     }
+    @media (max-width: 768px) {
+      .lge-header-inner { flex-wrap: nowrap; gap: 8px; }
+      .lge-brand-divider, .lge-brand-sub { display: none !important; }
+      .lge-nav-actions {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        gap: 6px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .lge-nav-actions::-webkit-scrollbar { display: none; }
+      .lge-nav-actions a, .lge-nav-actions button {
+        white-space: nowrap !important;
+        flex-shrink: 0;
+        font-size: 0.78rem !important;
+        padding: 6px 10px !important;
+      }
+      #topsonic-direct-form > div { grid-template-columns: 1fr !important; }
+    }
   </style>
 </head>
 <body>

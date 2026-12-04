@@ -1038,6 +1038,26 @@
   })();
 
   /* ================================================================
+   * 12) 모바일 상단 메뉴 열기(햄버거) 드로어 토글 보증
+   * ================================================================ */
+  (function () {
+    var menuBtn = document.getElementById('mobile-menu-btn');
+    var nav = document.getElementById('header-nav');
+    if (!menuBtn || !nav || menuBtn.dataset.drawerBound) return;
+    menuBtn.dataset.drawerBound = '1';
+    menuBtn.addEventListener('click', function () {
+      var isOpen = nav.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+    nav.addEventListener('click', function (e) {
+      if (e.target && e.target.tagName === 'A') {
+        nav.classList.remove('open');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  })();
+
+  /* ================================================================
    * 12) 영업 파트너 전용 QR 스티커 · 카톡 추천 링크 즉시 생성기
    * ================================================================ */
   (function initSalesQrStudio() {
