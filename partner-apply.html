@@ -542,6 +542,15 @@
             if (saved && saved.agent_code) {
               existing = Object.assign({}, existing, saved);
               try { localStorage.setItem(SESSION_KEY, JSON.stringify(existing)); } catch (e) {}
+              if (existing.phone && String(existing.phone).replace(/[^0-9]/g, '').length >= 10 && typeof D.api.sendNotification === 'function') {
+                var refUrl = 'https://dr119.org/?agent_id=' + encodeURIComponent(existing.agent_code);
+                D.api.sendNotification({
+                  to: existing.phone,
+                  subject: '[Dr.119 파트너 코드 발급]',
+                  event_type: 'PARTNER_JOINED',
+                  text: '[Dr.119 평생 수익 파트너 가입 완료]\n' + existing.name + '님 환영합니다!\n• 전용 코드: ' + existing.agent_code + '\n• 고객 추천 링크: ' + refUrl + '\n• 내 매출/커뮤니티: https://dr119.org/partner-hub.html\n상담: 1661-0783'
+                }).catch(function () {});
+              }
             }
           }).catch(function () {});
         }

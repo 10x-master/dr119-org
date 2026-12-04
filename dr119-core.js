@@ -561,6 +561,14 @@
             body: orderToRow(stored)
           }).then(function () {
             try { var orders = read(KEYS.ORDERS, []); orders.unshift(stored); write(KEYS.ORDERS, orders); } catch (e) {}
+            if (stored.customer && stored.customer.phone && api.sendNotification) {
+              api.sendNotification({
+                to: stored.customer.phone,
+                subject: '[Dr.119 AS 접수 완료]',
+                event_type: 'ORDER_CREATED',
+                text: '[Dr.119 초음파 세척기 AS 접수 완료]\n접수번호: ' + stored.order_id + '\n본사 기술팀이 접수 사진을 확인 후 순차 연락드립니다.\n조회: https://dr119.org/\n대표상담: 1661-0783'
+              }).catch(function () {});
+            }
             return { ok: true, order_id: stored.order_id };
           });
         });
@@ -1329,6 +1337,14 @@
         commission_amount: commissionAmount
       };
       if (useRemoteDB()) {
+        if (auc.customer_phone && api.sendNotification) {
+          api.sendNotification({
+            to: auc.customer_phone,
+            subject: '[Dr.119 역경매 낙찰 확정]',
+            event_type: 'AUCTION_ACCEPTED',
+            text: '[Dr.119 역경매 낙찰 확정]\n건명: ' + auc.title + '\n낙찰 업체: ' + bid.dealer_name + '\n확정가: ' + finalAmt.toLocaleString('ko-KR') + '원\n대표상담: 1661-0783'
+          }).catch(function () {});
+        }
         return Promise.all([
           sbFetch('/rest/v1/auction_bids?auction_id=eq.' + encodeURIComponent(auctionId) + '&bid_id=neq.' + encodeURIComponent(bidId), { method: 'PATCH', body: JSON.stringify({ status: 'REJECTED' }) }).catch(function () {}),
           sbFetch('/rest/v1/auction_bids?bid_id=eq.' + encodeURIComponent(bidId), { method: 'PATCH', body: JSON.stringify({ status: 'ACCEPTED' }) }).catch(function () {}),
@@ -1871,6 +1887,32 @@
         }).then(function () { return rec; }).catch(function () { return rec; });
       }
       return Promise.resolve(rec);
+    },
+
+    // --- Solapi 자동 문자/알림톡 발송 (Supabase Edge Function 경유, 시크릿 키 서버 보관) ---
+    sendNotification: function (payload) {
+      if (!useRemoteDB()) return Promise.resolve({ ok: false, skipped: 'local_mock' });
+      if (!payload || !payload.to || !payload.text) return Promise.resolve({ ok: false, skipped: 'missing_fields' });
+      var cleanTo = normalizePhone(payload.to).replace(/[^0-9]/g, '');
+      if (cleanTo.length < 10) return Promise.resolve({ ok: false, skipped: 'invalid_phone' });
+      return fetch(SUPABASE_URL + '/functions/v1/send-sms', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          to: cleanTo,
+          text: String(payload.text),
+          subject: payload.subject || '[Dr.119 안내]',
+          event_type: payload.event_type || 'GENERAL'
+        })
+      }).then(function (res) {
+        return res.json().catch(function () { return { ok: res.ok }; });
+      }).catch(function (err) {
+        return { ok: false, error: err && err.message ? err.message : 'network_error' };
+      });
     }
   };
 
