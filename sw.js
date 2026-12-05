@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dr119-pwa-v2';
+const CACHE_NAME = 'dr119-pwa-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,7 +6,8 @@ const CORE_ASSETS = [
   './script.js',
   './dr119-core.js',
   './manifest.webmanifest',
-  './icons/dr119-logo.svg',
+  './icons/dr119-mascot-icon.png',
+  './icons/dr119-kakao-mascot-640.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'

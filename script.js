@@ -660,13 +660,13 @@
       if (!dlg) return;
       dialogMode = mode || 'install';
       if (dialogMode === 'kakao') {
-        if (dlgTitle) dlgTitle.textContent = '주식회사 웰글로벌 카카오톡 채널 상담';
+        if (dlgTitle) dlgTitle.textContent = '닥터119 카카오톡 1:1 공식 채널 상담';
         if (guideText) {
-          guideText.textContent = '카카오톡 상단 검색창(돋보기)에서 "웰글로벌" 채널을 검색해 1:1 상담하시거나, 화면 상단 긴급 접수 폼 또는 대표번호 1661-0783(고객센터 010-5553-8250)으로 바로 연결하실 수 있습니다.';
+          guideText.textContent = '카카오톡 공식 채널(@닥터119, https://pf.kakao.com/_VpgeX/chat)에서 바로 1:1 상담하시거나, 대표번호 1661-0783(고객센터 010-5553-8250)으로 연결하실 수 있습니다.';
         }
-        if (copyBtn) copyBtn.textContent = '"웰글로벌" 검색어 복사';
+        if (copyBtn) copyBtn.textContent = '닥터119 카톡 링크 복사';
       } else {
-        if (dlgTitle) dlgTitle.textContent = 'Dr.119 바탕화면·모바일 아이콘 설치';
+        if (dlgTitle) dlgTitle.textContent = '닥터119 바탕화면·모바일 아이콘 설치';
         if (guideText) guideText.textContent = buildGuideMessage();
         if (copyBtn) copyBtn.textContent = '현재 주소 복사하기';
       }
@@ -701,7 +701,8 @@
     if (mbarInstallBtn) mbarInstallBtn.addEventListener('click', handleInstallClick);
     Array.prototype.forEach.call(kakaoTriggers, function (btn) {
       btn.addEventListener('click', function () {
-        openGuide('kakao');
+        var win = window.open('https://pf.kakao.com/_VpgeX/chat', '_blank', 'noopener,noreferrer');
+        if (!win) openGuide('kakao');
       });
     });
     if (closeBtn) closeBtn.addEventListener('click', closeGuide);
@@ -713,8 +714,8 @@
     }
     if (copyBtn) {
       copyBtn.addEventListener('click', function () {
-        var textToCopy = dialogMode === 'kakao' ? '웰글로벌' : window.location.href;
-        var defaultLabel = dialogMode === 'kakao' ? '"웰글로벌" 검색어 복사' : '현재 주소 복사하기';
+        var textToCopy = dialogMode === 'kakao' ? 'https://pf.kakao.com/_VpgeX/chat' : window.location.href;
+        var defaultLabel = dialogMode === 'kakao' ? '닥터119 카톡 링크 복사' : '현재 주소 복사하기';
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(textToCopy).then(function () {
             copyBtn.textContent = '복사 완료!';

@@ -942,7 +942,7 @@
         partner_share_pct: Number(prod.partner_share_pct) || 10,
         specs: String(prod.specs || '').trim(),
         description: String(prod.description || '').trim(),
-        image_url: prod.image_url || 'icons/dr119-logo.svg',
+        image_url: prod.image_url || 'icons/dr119-mascot-icon.png',
         status: prod.status || 'ACTIVE',
         created_at: prod.created_at || new Date().toISOString()
       };
