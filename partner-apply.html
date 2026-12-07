@@ -412,9 +412,9 @@
             <div style="border:1.5px solid #111111;border-radius:10px;padding:14px 16px;background:#ffffff;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;box-shadow:0 4px 14px rgba(0,0,0,0.06);">
               <div style="min-width:0;">
                 <div style="font-size:0.7rem;font-weight:800;color:#ea1917;margin-bottom:2px;">모든 초음파 세척기 실비 수리 · 주방·인테리어</div>
-                <div style="font-size:1.05rem;font-weight:900;color:#111111;letter-spacing:-0.03em;">Dr.<span style="color:#ea1917;">119</span> <span id="card-preview-name" style="font-size:0.86rem;font-weight:700;color:#333333;">홍길동 파트너</span></div>
+                <div style="font-size:1.05rem;font-weight:900;color:#111111;letter-spacing:-0.03em;">닥터<span style="color:#ea1917;">119</span> <span id="card-preview-name" style="font-size:0.86rem;font-weight:700;color:#333333;">홍길동 파트너</span></div>
                 <div style="font-size:0.74rem;color:#555555;margin-top:6px;line-height:1.45;">
-                  대표번호 1661-0783 · 기술자문 (주)탑소닉<br>
+                  직통: <strong id="card-preview-phone" style="color:#111111;">010-0000-0000</strong> · 대표번호 1661-0783<br>
                   파트너 코드: <strong id="card-preview-code" style="color:#ea1917;">DR119-SAMPLE</strong>
                 </div>
               </div>
@@ -494,6 +494,8 @@
         if (badge) badge.textContent = '(내 전용 발급 완료)';
         var cName = document.getElementById('card-preview-name');
         if (cName) cName.textContent = rec.name + ' 파트너';
+        var cPhone = document.getElementById('card-preview-phone');
+        if (cPhone) cPhone.textContent = (rec.phone && rec.phone !== '카카오인증완료') ? rec.phone : '1661-0783';
         var cCode = document.getElementById('card-preview-code');
         if (cCode) cCode.textContent = rec.agent_code;
         document.getElementById('my-status-txt').textContent = rec.name + '님 · 상태: ' + (rec.training_status || '승인 대기') + (rec.sponsor_code ? ' · 후원인: ' + rec.sponsor_code : '');
@@ -653,6 +655,8 @@
         if (badge) badge.textContent = '(발급 예시 미리보기)';
         var cName = document.getElementById('card-preview-name');
         if (cName) cName.textContent = '홍길동 파트너';
+        var cPhone = document.getElementById('card-preview-phone');
+        if (cPhone) cPhone.textContent = '010-0000-0000';
         var cCode = document.getElementById('card-preview-code');
         if (cCode) cCode.textContent = 'DR119-SAMPLE';
         document.getElementById('my-code-txt').textContent = '카카오 로그인 시 즉시 발급';
@@ -696,16 +700,23 @@
       document.getElementById('btn-copy-my-kakao').addEventListener('click', function () {
         if (!currentPartner) return;
         var url = 'https://dr119.org/?agent_id=' + encodeURIComponent(currentPartner.agent_code);
-        var txt = '[Dr.119 초음파 세척기 긴급 수리 & 주방·인테리어]\n모든 초음파 세척기 부품 실비·투명 공임 수리!\n아래 링크로 접수하시면 담당 파트너(' + currentPartner.name + ')가 우선 안내해 드립니다.\n' + url;
+        var repPhone = (currentPartner.phone && currentPartner.phone !== '카카오인증완료') ? currentPartner.phone : '1661-0783';
+        var txt = '안녕하세요 사장님, 닥터119 담당 파트너 ' + currentPartner.name + '(' + repPhone + ')입니다!\n\n' +
+          '매장 초음파 세척기 고장·단종 부품 실비 수리부터 하이엔드급 포플 가정용 초음파세척기(초음파+버블+히팅), 주방설비·인테리어 비교 견적까지 제가 직접 챙겨드립니다.\n\n' +
+          '📞 담당자 직통 전화/문자: ' + repPhone + ' (' + currentPartner.name + ')\n' +
+          '👉 10초 간편 접수·상담 바로가기: ' + url + '\n' +
+          '(위 링크로 접수하시면 제 담당 코드 ' + currentPartner.agent_code + '로 자동 연결되어 우선 안내됩니다)\n\n' +
+          '필요하실 때 언제든 ' + repPhone + '으로 편하게 연락 주세요!';
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).then(function () { alert('고객용 카톡 추천 문구와 링크가 복사되었습니다!'); });
+          navigator.clipboard.writeText(txt).then(function () { alert('영업자 본인 홍보용 카톡 문구(직통 전화번호 포함)가 복사되었습니다!'); });
         }
       });
 
       document.getElementById('btn-copy-invite').addEventListener('click', function () {
         if (!currentPartner) return;
         var inviteUrl = 'https://dr119.org/partner-apply.html?sponsor=' + encodeURIComponent(currentPartner.agent_code);
-        var txt = '[닥터119와 함께하는 평생 수익 파트너 초대]\nAI 시대, 기술·자본금 없이 QR 스티커와 카톡 링크로 시작하는 평생 수익 쉐어링!\n아래 링크로 가입하시면 ' + currentPartner.name + '님이 후원 파트너로 자동 지정됩니다.\n' + inviteUrl;
+        var repPhone = (currentPartner.phone && currentPartner.phone !== '카카오인증완료') ? currentPartner.phone : '1661-0783';
+        var txt = '[닥터119와 함께하는 평생 수익 파트너 초대]\nAI 시대, 기술·자본금 없이 QR 스티커와 카톡 링크로 시작하는 평생 수익 쉐어링!\n아래 링크로 가입하시면 ' + currentPartner.name + '(' + repPhone + ')님이 후원 파트너로 자동 지정됩니다.\n' + inviteUrl;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(txt).then(function () { alert('신규 파트너 초대 링크(후원인 자동 지정)가 복사되었습니다!'); });
         }
@@ -714,10 +725,13 @@
       document.getElementById('btn-print-my-qr').addEventListener('click', function () {
         if (!currentPartner) return;
         var url = 'https://dr119.org/?agent_id=' + encodeURIComponent(currentPartner.agent_code);
-        var w = window.open('', '_blank', 'width=420,height=520');
+        var w = window.open('', '_blank', 'width=420,height=560');
         if (!w) return;
+        var safeName = (D && typeof D.escapeHTML === 'function') ? D.escapeHTML(currentPartner.name || '담당 파트너') : String(currentPartner.name || '담당 파트너');
+        var rawPhone = (currentPartner.phone && currentPartner.phone !== '카카오인증완료') ? currentPartner.phone : '1661-0783';
+        var safePhone = (D && typeof D.escapeHTML === 'function') ? D.escapeHTML(rawPhone) : String(rawPhone);
         var safeCode = (D && typeof D.escapeHTML === 'function') ? D.escapeHTML(currentPartner.agent_code) : String(currentPartner.agent_code || '');
-        w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>Dr.119 QR 스티커</title></head><body style="font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;"><div style="border:3px solid #111;border-radius:14px;padding:24px;text-align:center;width:280px;"><div style="color:#ea1917;font-weight:800;font-size:13px;">모든 초음파 세척기 긴급 AS</div><div style="font-size:22px;font-weight:900;margin:4px 0 12px;">Dr.<span style="color:#ea1917;">119</span></div><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(url) + '" width="180" height="180"><div style="font-size:14px;font-weight:800;margin-top:10px;">카메라 스캔 → 10초 수리 접수</div><div style="font-size:12px;color:#555;margin-top:4px;">파트너 코드: <strong style="color:#ea1917;">' + safeCode + '</strong> · 1661-0783</div></div><script>setTimeout(function(){window.print();},400);<' + '/script></body></html>');
+        w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>닥터119 QR 스티커</title></head><body style="font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;"><div style="border:3px solid #111;border-radius:14px;padding:24px;text-align:center;width:290px;"><div style="color:#ea1917;font-weight:800;font-size:13px;">모든 초음파 세척기 긴급 A/S</div><div style="font-size:24px;font-weight:900;margin:4px 0 12px;">닥터<span style="color:#ea1917;">119</span></div><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(url) + '" width="180" height="180"><div style="font-size:14px;font-weight:800;margin-top:10px;">카메라 스캔 → 10초 수리·상담 접수</div><div style="font-size:14px;font-weight:900;color:#ea1917;margin-top:6px;">담당 ' + safeName + ' · ' + safePhone + '</div><div style="font-size:11px;color:#555;margin-top:4px;">코드: ' + safeCode + ' · 대표상담 1661-0783</div></div><script>setTimeout(function(){window.print();},400);<' + '/script></body></html>');
         w.document.close();
       });
     })();
