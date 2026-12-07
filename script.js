@@ -1110,4 +1110,88 @@
       });
     }
   })();
+
+  /* ================================================================
+   * 13) 메인 히어로 쇼케이스 교대 (탑소닉 기술자문 ↔ 포플 가정용 330만 특가)
+   * ================================================================ */
+  (function () {
+    var showcase = document.getElementById('hero-showcase');
+    if (!showcase) return;
+    var tabs = showcase.querySelectorAll('.hero-slide-tab');
+    var panels = showcase.querySelectorAll('.hero-slide-panel');
+    var statusEl = document.getElementById('hero-slide-status');
+    var order = ['topsonic', 'forple'];
+    var currentIdx = 0;
+    var timer = null;
+    var userLocked = false;
+
+    function showSlide(key) {
+      var idx = order.indexOf(key);
+      if (idx < 0) idx = 0;
+      currentIdx = idx;
+      Array.prototype.forEach.call(panels, function (p) {
+        p.style.display = (p.getAttribute('data-slide-panel') === key) ? '' : 'none';
+      });
+      Array.prototype.forEach.call(tabs, function (t) {
+        var isActive = t.getAttribute('data-slide') === key;
+        t.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        if (key === 'forple' && isActive) {
+          t.style.background = '#ea1917';
+          t.style.color = '#ffffff';
+          t.style.borderColor = '#ea1917';
+        } else if (isActive) {
+          t.style.background = '#0f172a';
+          t.style.color = '#ffffff';
+          t.style.borderColor = '#0f172a';
+        } else {
+          t.style.background = '#ffffff';
+          t.style.color = t.getAttribute('data-slide') === 'forple' ? '#ea1917' : '#334155';
+          t.style.borderColor = t.getAttribute('data-slide') === 'forple' ? '#ea1917' : '#cbd5e1';
+        }
+      });
+    }
+
+    function stopAuto(reason) {
+      if (timer) { clearInterval(timer); timer = null; }
+      if (statusEl && reason) statusEl.textContent = reason;
+    }
+
+    function startAuto() {
+      if (userLocked) return;
+      stopAuto();
+      if (statusEl) statusEl.textContent = '8초마다 자동 교대';
+      timer = setInterval(function () {
+        var nextKey = order[(currentIdx + 1) % order.length];
+        showSlide(nextKey);
+      }, 8000);
+    }
+
+    Array.prototype.forEach.call(tabs, function (t) {
+      t.addEventListener('click', function () {
+        userLocked = true;
+        stopAuto('선택 고정됨');
+        showSlide(t.getAttribute('data-slide'));
+      });
+    });
+
+    showcase.addEventListener('mouseenter', function () {
+      if (!userLocked) stopAuto('일시정지');
+    });
+    showcase.addEventListener('mouseleave', function () {
+      if (!userLocked) startAuto();
+    });
+
+    var jumpBtns = document.querySelectorAll('.btn-jump-forple');
+    Array.prototype.forEach.call(jumpBtns, function (btn) {
+      btn.addEventListener('click', function () {
+        userLocked = true;
+        stopAuto('선택 고정됨');
+        showSlide('forple');
+        showcase.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+
+    showSlide('topsonic');
+    startAuto();
+  })();
 })();
