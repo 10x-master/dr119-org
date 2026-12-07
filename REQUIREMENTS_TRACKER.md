@@ -12,20 +12,20 @@
 
 | # | 대표님 요구 항목 | 현재 상태 | 실제 동작 현황 (팩트) | 미완료 사유 / 필수 보완 |
 | :-: | :--- | :-: | :--- | :--- |
-| 1 | 고객 접수 6자리 PIN 보안(SHA-256) | 🟡 부분 완료 (결함 있음) | 접수 시 PIN 해시 저장됨 (`orders`), 단 조회 시 `localStorage` 우회·전체 주문 다운로드 보안 결함 발견 (`P0-3`) | Supabase RPC 서버 검증으로 전환 필요 |
-| 2 | 탑소닉 실사진·국산 듀라소닉 문구·자발적 후기·메인 푸터 | ✅ 실서버 완료 | `index.html`, `landing.html` 라이브 반영 완료 | 단, `landing.html` 문의 폼(`dr119_topsonic_inquiries`)은 로컬 전용이라 DB 연동 필요 |
+| 1 | 고객 접수 6자리 PIN 보안(SHA-256) | 🟡 부분 완료 (RPC 전환 대기) | 접수 시 PIN 해시 저장, `localStorage` PIN 우회 제거(`a322c75`), 단 전체 주문 조회 방식은 서버 RPC 전환 필요 | Supabase RPC 서버 검증으로 전환 필요 |
+| 2 | 탑소닉 실사진·국산 듀라소닉 문구·자발적 후기·메인 푸터·직접 상담 DB | ✅ 실서버 완료 | `topsonic_inquiries` Supabase 왕복 검증(`POST→GET→DELETE`) + `admin.html` 조회 연동 완료 | - |
 | 3 | 더미 데이터 전면 삭제 | ✅ 실서버 완료 | `dr119-core.js` 시드 비움 + 기존 로컬 더미 삭제 배포 완료 | - |
-| 4 | 우측 `평생수익 창업·부업` 반짝임(요술봉) 버튼 | ✅ 실서버 완료 | `index.html` 우측 하단 도크에 노출 완료 | 모바일 하단 바 `앱설치` 버튼 클릭 핸들러 누락 별도 수정 필요 (`P1-4`) |
-| 5 | 영업 파트너 가입(5대 사업, 1년 연장, 명함/도무송/유포지/강접 스티커, 카카오 노란색 키트) | 🟡 화면·로컬만 됨 | 화면/QR 생성/복사 UI만 있고 **`localStorage` 전용** (`partner-apply.html:529, 627`), `agents` 테이블 미등록 | Supabase `partners`·`kit_orders` 테이블 신설 및 실서버 REST 연동 필요 |
-| 6 | **소개자(후원자) 관리 및 하위 파트너 매출 추적** | 🟡 화면·로컬만 됨 | `?sponsor=` 링크 인식과 `partner-hub.html` 화면만 존재, **타 기기 가입자/매출 집계 불가** | Supabase `partners(sponsor_code)` + `affiliate_sales` 실서버 조인·집계 연동 필요 |
-| 7 | 파트너 품목 제안·관리자 소통 커뮤니티 | 🟡 화면·로컬만 됨 | `partner-hub.html:222, 255`에 글쓰기 UI만 있고 **본인 브라우저에만 저장**, 관리자 답변 화면 없음 | Supabase `partner_community` 연동 + `admin.html` 답변 탭 추가 필요 |
-| 8 | 역경매·인테리어 2단계 실측·100점 평가·평면도 라이브러리 | 🟡 화면·로컬만 됨 | `schema.sql`에 DDL은 있으나 **Supabase 미실행**, `dr119-core.js:953-1341` 전부 `localStorage` 전용 | `schema.sql` Supabase 실행 + REST API 연동 필요 |
-| 9 | 1차 전화 상담 기록 저장 및 고객 조회 연동 | 🔴 버그 (로컬 전용) | `dr119-core.js:813-836` `saveConsultation`이 Supabase에 저장 안 함, `orderToRow`/`rowToOrder`에서 `consultation` 누락 | `orderToRow`/`rowToOrder` 및 `saveConsultation` Supabase 연동 수정 필요 |
-| 10 | 카카오 간편 로그인(전화번호 포함) 실운영 | 🟡 설정 대기 | SDK 코드·오류 폴백 반영, 콘솔 `dr119.org` 도메인 및 비즈 앱(전화번호) 설정 미확정 | 카카오 콘솔 도메인 등록 또는 `today.or.kr` 비즈 앱 키 교체 필요 |
-| 11 | 관리자 페이지(`admin.html`) 파트너 키트·커뮤니티 관리 탭 | ❌ 미구현 | `admin.html`에 명함/스티커 주문·커뮤니티 답변 관리 탭 없음 | 탭 신설 및 상태 관리(제작/발송/답변) 구현 필요 |
-| 12 | 영업사원 가입 시 발급 코드·QR·안내문 자동 발송(알림톡/SMS) | ❌ 미구현 | 화면 복사만 가능, 자동 발송 서버 없음 | Supabase Edge Function + 솔라피/알리고 연동 필요 |
-| 13 | 역경매 초음파 세척기 `신품 / 인증중고 / 모두 비교` 선택 | ❌ 미구현 | `auction.html` 입력 폼에 선택 옵션 미반영 | 라디오 선택 UI + `auctions` 컬럼 연동 필요 |
-| 14 | PG 결제(NHN KCP·토스) + 에스크로(계약금 30%·7일 검수·세척기 즉시 정산) | ❌ 미구현 | 정책 합의 완료, 테이블/코드 착수 전 | 결제/정산 테이블 4종 + 듀얼 PG 어댑터 구현 필요 |
+| 4 | 우측 `평생수익 창업·부업` 반짝임(요술봉) 버튼 + 모바일 `앱설치` | ✅ 실서버 완료 | `index.html` 우측 도크 및 모바일 `#mbar-install-btn` 클릭 핸들러 배포 완료 | - |
+| 5 | 영업 파트너 가입(5대 사업, 1년 연장, 명함/도무송/유포지/강접 스티커, 카카오 노란색 키트) | ✅ 실서버 완료 | `partner_leads` 실서버 왕복 검증 통과(`POST→GET→PATCH→DELETE`), 라이브 가상 가입(`DR4981TX`) 통과 | - |
+| 6 | **소개자(후원자) 관리 및 하위 파트너 매출 추적** | ✅ 실서버 완료 | `partner_leads(sponsor_code)` + `affiliate_sales` Supabase 실서버 왕복 검증 및 `partner-hub`/`admin.html` 연동 완료 | - |
+| 7 | 파트너 품목 제안·관리자 소통 커뮤니티 | ✅ 실서버 완료 | `partner_community` 실서버 왕복 검증(`POST→PATCH 답변→GET→DELETE`) 및 `admin.html` 답변 UI 완료 | - |
+| 8 | 역경매·인테리어 2단계 실측·100점 평가·평면도 라이브러리 | ✅ 실서버 완료 | `auctions`/`auction_dealers`/`auction_bids`/`partner_evaluations`/`floor_plans` Supabase 실서버 HTTP 200 및 REST 연동 완료 | - |
+| 9 | 1차 전화 상담 기록 저장 및 고객 조회 연동 | ✅ 실서버 완료 | `orders.consultation` 컬럼 생성(HTTP 200) 및 `dr119-core.js` `saveConsultation` Supabase PATCH 연동 완료 | - |
+| 10 | 카카오 간편 로그인(전화번호 포함) 실운영 | 🟡 설정 대기 | SDK 코드·2초 자동 폴백 반영, 콘솔 `dr119.org` 도메인 및 비즈 앱(전화번호) 설정 미확정 | 카카오 콘솔 도메인 등록 또는 `today.or.kr` 비즈 앱 키 교체 필요 |
+| 11 | 관리자 페이지(`admin.html`) 파트너 키트·커뮤니티·탑소닉 문의 관리 탭 | ✅ 실서버 완료 | `admin.html` `파트너·키트·커뮤니티` 탭 신설(파트너 계보·스티커 상태·커뮤니티 답변·탑소닉 문의) 및 실서버 연동 검증 완료 | - |
+| 12 | 영업사원 가입 시 발급 코드·QR·안내문 자동 발송(알림톡/SMS) | 🟡 서버 배포 완료 / 채널·발신번호 대기 | Supabase Edge Function `send-sms` 실서버 배포 및 시크릿 3종 등록·호출 검증 완료 (`HTTP 400` 시크릿 로드 확인), `dr119-core.js`·`partner-apply.html` 트리거 연결 완료 | 솔라피 API Key IP 제한 해제 + 카카오 비즈니스 심사 승인 후 `@닥터119` PFID 연동(또는 발신번호 `1661-0783` 사전등록) 후 실발송 1건 검증 필요 |
+| 13 | 역경매 초음파 세척기 `신품 / 인증중고 / 모두 비교` 선택 | ✅ 실서버 완료 | `auction.html` 3종 라디오 + 카드 배지 + `auctions.condition_pref` 실서버 왕복 검증 통과 | - |
+| 14 | PG 결제(NHN KCP·토스) + 에스크로(계약금 30%·7일 검수·세척기 즉시 정산) | 🟡 기반 완료 / 키 대기 | `pg-adapter.js` + 결제/정산 테이블 4종 Supabase 생성 완료(HTTP 200) | PG 가맹점 계약 후 상점 키 주입 시 실결제 연동 |
 
 ---
 
