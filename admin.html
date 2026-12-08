@@ -122,6 +122,27 @@
           <tfoot></tfoot>
         </table>
       </div>
+
+      <article class="card" style="margin-top:22px;">
+        <div class="panel-head" style="margin-bottom:10px;">
+          <h2 style="margin:0;">영업 파트너 개인별 월간 QR · 1대 후원 정산 (초기 1대 한정 정책)</h2>
+          <button class="btn small primary" id="btn-partner-bill-csv" type="button">영업 파트너 정산 CSV 다운로드</button>
+        </div>
+        <p class="hint" style="margin:0 0 12px;">본인 직추천 QR 실적 + 직속 1대 하위 파트너 매출의 3% 후원 보너스 합산 · 2대 이상은 네트워크 계보 DB에만 축적(정산 0원)</p>
+        <div class="table-wrap">
+          <table class="grid compact" id="partner-billing-table">
+            <thead>
+              <tr>
+                <th>파트너 (코드)</th><th>등급 · 상태</th><th class="num">QR 스캔</th><th class="num">완료 접수</th>
+                <th class="num">본인 매출</th><th class="num">1대 매출 (인원)</th><th class="num">본인 수당</th><th class="num">1대 후원 보너스</th>
+                <th class="num">월 지급 예정금</th><th>정산 계좌</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+            <tfoot></tfoot>
+          </table>
+        </div>
+      </article>
     </section>
 
     <!-- ===================== 3. 마진 세팅 ===================== -->
@@ -296,20 +317,45 @@
       </article>
     </section>
 
-    <!-- ===================== 4-1. 파트너 계보 · 명함/스티커 키트 신청 · 커뮤니티 답변 관리 ===================== -->
+    <!-- ===================== 4-1. 영업회원 · QR · 네트워크 계보 · 키트 · 커뮤니티 통합 CRM ===================== -->
     <section id="tab-partner-mgmt" role="tabpanel" aria-labelledby="t-partner-mgmt" class="panel" hidden>
       <div class="panel-head">
-        <h1>영업 파트너 · 소개자(후원인) · 키트 신청 · 커뮤니티 통합 관제</h1>
+        <div>
+          <h1>영업회원 · QR · 소개(후원) 계보 통합 CRM</h1>
+          <p class="hint" style="margin:4px 0 0;">네트워크 마케팅 표준 계보(<code>lineage_path</code>) 자동 축적 · <strong>현재 정산 정책: 1대 직추천 한정</strong> (정식 신고 후 다단계 확장 준비 완료)</p>
+        </div>
+        <div class="filters">
+          <button type="button" class="btn primary" id="btn-pm-add-partner">+ 영업 파트너 수동 등록</button>
+        </div>
       </div>
       <div class="kpis" id="pm-kpis"></div>
 
       <article class="card" style="margin-bottom:18px;">
-        <h2>① 영업 파트너 및 소개자(후원인) 계보 리스트</h2>
+        <div class="panel-head" style="margin-bottom:12px;">
+          <h2 style="margin:0;">① 영업 파트너 회원 · QR 실적 · 소개(후원) 계보 관리</h2>
+          <div class="filters">
+            <input type="search" id="pm-search" placeholder="이름·코드·연락처·후원인 검색" style="min-width:200px;">
+            <select id="pm-filter-status">
+              <option value="ALL">전체 상태</option>
+              <option value="ACTIVE">활동중</option>
+              <option value="PENDING">승인대기</option>
+              <option value="DORMANT">휴면</option>
+              <option value="SUSPENDED">활동정지</option>
+            </select>
+            <select id="pm-filter-grade">
+              <option value="ALL">전체 등급</option>
+              <option value="PARTNER">일반 파트너</option>
+              <option value="SENIOR">우수 파트너</option>
+              <option value="LEADER">팀장</option>
+              <option value="DIRECTOR">본부장·센터</option>
+            </select>
+          </div>
+        </div>
         <div class="table-wrap">
           <table class="grid compact" id="pm-partners-table">
             <thead>
               <tr>
-                <th>가입일시</th><th>파트너 코드</th><th>성함 · 트랙</th><th>연락처 · 지역</th><th>상위 소개자(후원인)</th><th>상태</th><th>관리</th>
+                <th>가입일 · 만료</th><th>코드 · 계보</th><th>성함 · 등급</th><th>연락처 · 정산계좌</th><th>후원인 · 조직(1대/전체)</th><th class="num">QR스캔 · 접수 · 매출</th><th>상태</th><th>관리</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -504,7 +550,7 @@
         <div class="table-wrap">
           <table class="grid compact" id="admin-products-table">
             <thead>
-              <tr><th>상품ID</th><th>제휴사</th><th>상품명</th><th>판매가</th><th>공급가</th><th>1년 영업자 배분율</th><th>상태</th></tr>
+              <tr><th>상품ID</th><th>제휴사</th><th>상품명</th><th>판매가</th><th>공급가</th><th>1년 영업자 배분율</th><th>상태</th><th>관리</th></tr>
             </thead>
             <tbody></tbody>
           </table>
@@ -535,6 +581,60 @@
       </div>
     </form>
     <div class="drawer-body" id="od-body"></div>
+  </dialog>
+
+  <!-- ===================== 영업 파트너 회원·후원인·계좌 상세 관리 모달 ===================== -->
+  <dialog id="partner-crm-dialog" class="drawer" aria-labelledby="pcrm-title">
+    <form method="dialog" class="drawer-head">
+      <h2 id="pcrm-title">영업 파트너 상세 관리</h2>
+      <button class="icon-btn" value="close" aria-label="닫기">✕</button>
+    </form>
+    <div class="drawer-body">
+      <form id="pcrm-form" class="form-grid">
+        <input type="hidden" id="pcrm-id">
+        <input type="hidden" id="pcrm-code">
+        <label>성함 * <input type="text" id="pcrm-name" required></label>
+        <label>연락처 * <input type="tel" id="pcrm-phone" required></label>
+        <label>활동 지역 <input type="text" id="pcrm-region" placeholder="예: 서울/경기"></label>
+        <label>활동 트랙
+          <select id="pcrm-role">
+            <option value="SALES_PARTNER">평생 수익 영업 파트너</option>
+            <option value="REPAIR_DOCTOR">수리 닥터(엔지니어)</option>
+            <option value="LOCAL_CENTER">지역 설치 대리점·센터</option>
+          </select>
+        </label>
+        <label>상위 소개자(후원인) 코드 <input type="text" id="pcrm-sponsor" placeholder="비우면 본사 직속(HQ)"></label>
+        <label>회원 등급
+          <select id="pcrm-grade">
+            <option value="PARTNER">일반 파트너</option>
+            <option value="SENIOR">우수 파트너</option>
+            <option value="LEADER">팀장 (후원 3명↑)</option>
+            <option value="DIRECTOR">본부장·지역센터</option>
+          </select>
+        </label>
+        <label>회원 상태
+          <select id="pcrm-status">
+            <option value="ACTIVE">활동중 (정상)</option>
+            <option value="PENDING">승인대기</option>
+            <option value="DORMANT">휴면</option>
+            <option value="SUSPENDED">활동정지</option>
+          </select>
+        </label>
+        <label>수익권 만료일 (1년 자동연장) <input type="date" id="pcrm-expires"></label>
+        <label>정산 은행 <input type="text" id="pcrm-bank-name" placeholder="예: 국민은행"></label>
+        <label>계좌번호 <input type="text" id="pcrm-bank-account" placeholder="예: 123-45-678901"></label>
+        <label>예금주 <input type="text" id="pcrm-bank-holder" placeholder="예: 홍길동"></label>
+        <label>교육·인증 상태 <input type="text" id="pcrm-training" placeholder="예: 교육·인증 완료"></label>
+        <label style="grid-column:1/-1;">관리자 메모 / 후원인 변경 이력
+          <textarea id="pcrm-memo" rows="3" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;"></textarea>
+        </label>
+        <div id="pcrm-lineage-info" class="hint" style="grid-column:1/-1;background:#f8fafc;padding:10px;border-radius:8px;"></div>
+        <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+          <button type="button" class="btn" id="pcrm-cancel">닫기</button>
+          <button type="submit" class="btn primary" id="pcrm-save">실서버 저장</button>
+        </div>
+      </form>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

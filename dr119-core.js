@@ -960,6 +960,18 @@
       return Promise.resolve(item);
     },
 
+    deleteProduct: function (id) {
+      if (!id) return Promise.reject(new Error('삭제할 상품 ID가 필요합니다.'));
+      var list = read(KEYS.PRODUCTS, SEED_PRODUCTS).filter(function (x) { return x.id !== id; });
+      write(KEYS.PRODUCTS, list);
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/products?id=eq.' + encodeURIComponent(id), {
+          method: 'DELETE'
+        }).then(function () { return { ok: true, id: id }; }).catch(function () { return { ok: true, id: id }; });
+      }
+      return Promise.resolve({ ok: true, id: id });
+    },
+
     // --- QR 영업자 1년간 수익 배분 추적 ---
     getAffiliateSales: function (agentId) {
       var aid = agentId ? sanitizeAgentId(agentId) : null;
@@ -1618,10 +1630,10 @@
     },
 
     listPartnerLeads: function () {
-      var local = read('dr119_partner_leads', []);
+      var local = read('dr119_partner_leads', []).map(hydratePartnerCrm);
       if (useRemoteDB()) {
         return sbFetch('/rest/v1/partner_leads?select=*&order=created_at.desc').then(function (rows) {
-          var list = Array.isArray(rows) ? rows : [];
+          var list = (Array.isArray(rows) ? rows : []).map(hydratePartnerCrm);
           write('dr119_partner_leads', list);
           return list;
         }).catch(function () { return local; });
@@ -1636,6 +1648,18 @@
       var cleanPhone = lead.phone ? (normalizePhone(lead.phone) || String(lead.phone).trim()) : '';
       var suffix = cleanPhone.replace(/[^0-9]/g, '').slice(-4) || String(Math.floor(1000 + Math.random() * 9000));
       var code = lead.agent_code || ('DR' + suffix + Date.now().toString(36).slice(-2).toUpperCase());
+      var createdIso = lead.created_at || new Date().toISOString();
+      var defaultExp = new Date(new Date(createdIso).getTime() + 365 * 86400000).toISOString();
+      var crmPack = {
+        member_status: lead.member_status || 'ACTIVE',
+        member_grade: lead.member_grade || 'PARTNER',
+        bank_name: String(lead.bank_name || '').trim(),
+        bank_account: String(lead.bank_account || '').trim(),
+        bank_holder: String(lead.bank_holder || '').trim(),
+        expires_at: lead.expires_at || defaultExp,
+        admin_memo: String(lead.admin_memo || '').trim()
+      };
+      var baseMemo = stripCrmTag(lead.memo || '');
       var rec = {
         id: lead.id || ('LEAD-' + Date.now().toString(36).toUpperCase()),
         agent_code: String(code).toUpperCase(),
@@ -1646,18 +1670,19 @@
         name: String(lead.name || '').trim(),
         phone: cleanPhone,
         region: String(lead.region || '전국').trim(),
-        memo: String(lead.memo || '').trim(),
+        memo: packCrmTag(baseMemo, crmPack),
         training_status: String(lead.training_status || '가입 완료 · QR 활성'),
         card_requested: Boolean(lead.card_requested),
         card_request_type: String(lead.card_request_type || ''),
         card_request_label: String(lead.card_request_label || ''),
         card_request_status: String(lead.card_request_status || ''),
         card_requested_at: lead.card_requested_at || null,
-        created_at: lead.created_at || new Date().toISOString()
+        created_at: createdIso
       };
+      var hydrated = hydratePartnerCrm(rec);
       var leads = read('dr119_partner_leads', []);
       var idx = leads.findIndex(function (x) { return x.id === rec.id || x.agent_code === rec.agent_code; });
-      if (idx >= 0) leads[idx] = rec; else leads.unshift(rec);
+      if (idx >= 0) leads[idx] = hydrated; else leads.unshift(hydrated);
       write('dr119_partner_leads', leads);
 
       if (useRemoteDB()) {
@@ -1666,23 +1691,42 @@
           headers: { Prefer: 'return=representation,resolution=merge-duplicates' },
           body: JSON.stringify(rec)
         }).then(function (rows) {
-          var saved = (rows && rows[0]) ? rows[0] : rec;
+          var saved = (rows && rows[0]) ? hydratePartnerCrm(rows[0]) : hydrated;
           return saved;
-        }).catch(function () { return rec; });
+        }).catch(function () { return hydrated; });
       }
-      return Promise.resolve(rec);
+      return Promise.resolve(hydrated);
     },
 
     updatePartnerLead: function (id, patch) {
       if (!id) return Promise.reject(new Error('파트너 ID가 필요합니다.'));
       var leads = read('dr119_partner_leads', []);
-      var updatedLocal = null;
+      var existing = leads.find(function (l) { return l.id === id || l.agent_code === id; }) || {};
+      var merged = hydratePartnerCrm(Object.assign({}, existing, patch));
+      var crmPack = {
+        member_status: merged.member_status || 'ACTIVE',
+        member_grade: merged.member_grade || 'PARTNER',
+        bank_name: String(merged.bank_name || '').trim(),
+        bank_account: String(merged.bank_account || '').trim(),
+        bank_holder: String(merged.bank_holder || '').trim(),
+        expires_at: merged.expires_at || null,
+        admin_memo: String(merged.admin_memo || '').trim()
+      };
+      // 안전한 실서버 코어 컬럼만 PATCH + CRM 메타는 memo에 무손실 동기화
+      var safePatch = {};
+      var coreCols = ['sponsor_code', 'role', 'role_label', 'name', 'phone', 'region', 'training_status', 'card_requested', 'card_request_type', 'card_request_label', 'card_request_status', 'card_requested_at'];
+      coreCols.forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(patch, k)) safePatch[k] = patch[k];
+      });
+      if (Object.prototype.hasOwnProperty.call(patch, 'memo') || Object.prototype.hasOwnProperty.call(patch, 'member_status') ||
+          Object.prototype.hasOwnProperty.call(patch, 'member_grade') || Object.prototype.hasOwnProperty.call(patch, 'bank_name') ||
+          Object.prototype.hasOwnProperty.call(patch, 'bank_account') || Object.prototype.hasOwnProperty.call(patch, 'bank_holder') ||
+          Object.prototype.hasOwnProperty.call(patch, 'expires_at') || Object.prototype.hasOwnProperty.call(patch, 'admin_memo')) {
+        safePatch.memo = packCrmTag(stripCrmTag(Object.prototype.hasOwnProperty.call(patch, 'memo') ? patch.memo : (existing.memo || '')), crmPack);
+      }
+      var updatedLocal = hydratePartnerCrm(Object.assign({}, existing, safePatch, crmPack));
       leads = leads.map(function (l) {
-        if (l.id === id || l.agent_code === id) {
-          updatedLocal = Object.assign({}, l, patch);
-          return updatedLocal;
-        }
-        return l;
+        return (l.id === id || l.agent_code === id) ? updatedLocal : l;
       });
       write('dr119_partner_leads', leads);
 
@@ -1690,9 +1734,9 @@
         return sbFetch('/rest/v1/partner_leads?id=eq.' + encodeURIComponent(id), {
           method: 'PATCH',
           headers: { Prefer: 'return=representation' },
-          body: JSON.stringify(patch)
+          body: JSON.stringify(safePatch)
         }).then(function (rows) {
-          return (rows && rows[0]) ? rows[0] : updatedLocal;
+          return (rows && rows[0]) ? hydratePartnerCrm(rows[0]) : updatedLocal;
         }).catch(function () { return updatedLocal; });
       }
       return Promise.resolve(updatedLocal);
@@ -1992,6 +2036,173 @@
     return typeof password === 'string' && password.length > 0 && sha256Hex(ADMIN_AUTH_SALT + password) === ADMIN_AUTH_HASH;
   }
 
+  /* ================================================================
+   * 영업회원 CRM 메타데이터 · 네트워크 마케팅 계보 · 1대 정산 엔진
+   * - 기본 설계: 네트워크 마케팅 다단계 계보(lineage_path / upline_depth) 무손실 축적
+   * - 초기 운영 정책: MAX_PAYOUT_DEPTH = 1 (본인 직추천 + 1대 하위 매출만 정산)
+   * ================================================================ */
+  var NETWORK_POLICY = {
+    MAX_PAYOUT_DEPTH: 1,
+    TIER1_BONUS_PCT: 3,
+    REPAIR_BONUS_PER_ORDER: 30000,
+    EXTEND_DAYS: 365
+  };
+
+  function stripCrmTag(memo) {
+    return String(memo || '').replace(/\n?__CRM__:\{[\s\S]*\}$/, '').trim();
+  }
+
+  function packCrmTag(baseMemo, crmObj) {
+    var clean = stripCrmTag(baseMemo);
+    try {
+      var tag = '__CRM__:' + JSON.stringify(crmObj || {});
+      return clean ? (clean + '\n' + tag) : tag;
+    } catch (e) {
+      return clean;
+    }
+  }
+
+  function hydratePartnerCrm(raw) {
+    if (!raw) return raw;
+    var rec = Object.assign({}, raw);
+    var parsed = {};
+    var m = String(rec.memo || '').match(/__CRM__:(\{[\s\S]*\})$/);
+    if (m) {
+      try { parsed = JSON.parse(m[1]); } catch (e) { parsed = {}; }
+    }
+    var createdMs = new Date(rec.created_at || Date.now()).getTime();
+    var defaultExp = new Date((Number.isFinite(createdMs) ? createdMs : Date.now()) + NETWORK_POLICY.EXTEND_DAYS * 86400000).toISOString();
+    rec.member_status = rec.member_status || parsed.member_status || 'ACTIVE';
+    rec.member_grade = rec.member_grade || parsed.member_grade || 'PARTNER';
+    rec.bank_name = rec.bank_name || parsed.bank_name || '';
+    rec.bank_account = rec.bank_account || parsed.bank_account || '';
+    rec.bank_holder = rec.bank_holder || parsed.bank_holder || '';
+    rec.expires_at = rec.expires_at || parsed.expires_at || defaultExp;
+    rec.admin_memo = rec.admin_memo || parsed.admin_memo || '';
+    rec.plain_memo = stripCrmTag(rec.memo || '');
+    return rec;
+  }
+
+  function buildPartnerNetworkAnalytics(leads, orders, sales, pageViews, opts) {
+    var maxDepth = (opts && Number(opts.maxPayoutDepth)) || NETWORK_POLICY.MAX_PAYOUT_DEPTH;
+    var tier1Pct = (opts && Number.isFinite(Number(opts.tier1BonusPct))) ? Number(opts.tier1BonusPct) : NETWORK_POLICY.TIER1_BONUS_PCT;
+    var repairBonus = (opts && Number.isFinite(Number(opts.repairBonus))) ? Number(opts.repairBonus) : NETWORK_POLICY.REPAIR_BONUS_PER_ORDER;
+    var monthFilter = (opts && opts.month) ? String(opts.month) : '';
+
+    var list = (leads || []).map(hydratePartnerCrm);
+    var byCode = {};
+    var childrenMap = {};
+    list.forEach(function (p) {
+      var code = String(p.agent_code || p.id || '').toUpperCase();
+      p.agent_code = code;
+      byCode[code] = p;
+      childrenMap[code] = [];
+    });
+    list.forEach(function (p) {
+      var sp = String(p.sponsor_code || '').toUpperCase();
+      if (sp && sp !== p.agent_code && childrenMap[sp]) {
+        childrenMap[sp].push(p.agent_code);
+      }
+    });
+
+    function computePath(code) {
+      var chain = [code];
+      var seen = {};
+      seen[code] = true;
+      var cur = byCode[code];
+      while (cur && cur.sponsor_code) {
+        var sp = String(cur.sponsor_code).toUpperCase();
+        if (!byCode[sp] || seen[sp]) break;
+        seen[sp] = true;
+        chain.unshift(sp);
+        cur = byCode[sp];
+      }
+      return 'HQ/' + chain.join('/');
+    }
+
+    function collectDownline(code, maxD) {
+      var res = [];
+      var q = (childrenMap[code] || []).map(function (c) { return { code: c, depth: 1 }; });
+      var seen = {};
+      seen[code] = true;
+      while (q.length) {
+        var cur = q.shift();
+        if (seen[cur.code]) continue;
+        seen[cur.code] = true;
+        if (!maxD || cur.depth <= maxD) res.push(cur);
+        (childrenMap[cur.code] || []).forEach(function (ch) {
+          if (!seen[ch]) q.push({ code: ch, depth: cur.depth + 1 });
+        });
+      }
+      return res;
+    }
+
+    // QR 스캔수(page_views), 수리접수(orders), 제휴매출(affiliate_sales) 코드별 집계
+    var qrScans = {};
+    (pageViews || []).forEach(function (v) {
+      var aid = sanitizeAgentId(v.agent_id);
+      if (!aid || aid === 'DIRECT') return;
+      if (monthFilter && monthKey(v.created_at) !== monthFilter) return;
+      qrScans[aid] = (qrScans[aid] || 0) + 1;
+    });
+    var orderCnt = {};
+    var orderCompleted = {};
+    (orders || []).forEach(function (o) {
+      var aid = sanitizeAgentId(o.agent_id);
+      if (!aid || aid === 'DIRECT') return;
+      if (monthFilter && monthKey(o.created_at) !== monthFilter) return;
+      orderCnt[aid] = (orderCnt[aid] || 0) + 1;
+      if (o.status === 'COMPLETED' || o.status === 'CONFIRMED') {
+        orderCompleted[aid] = (orderCompleted[aid] || 0) + 1;
+      }
+    });
+    var directSales = {};
+    var directComm = {};
+    (sales || []).forEach(function (s) {
+      var aid = sanitizeAgentId(s.agent_id);
+      if (!aid || aid === 'DIRECT') return;
+      if (monthFilter && monthKey(s.created_at) !== monthFilter) return;
+      directSales[aid] = (directSales[aid] || 0) + (Number(s.amount) || 0);
+      directComm[aid] = (directComm[aid] || 0) + (Number(s.commission_amount) || 0);
+    });
+
+    var nowMs = Date.now();
+    return list.map(function (p) {
+      var code = p.agent_code;
+      var path = computePath(code);
+      var allDown = collectDownline(code, 0);
+      var tier1 = allDown.filter(function (d) { return d.depth === 1; });
+      var payableDown = allDown.filter(function (d) { return d.depth <= maxDepth; });
+
+      var ownSalesAmt = directSales[code] || 0;
+      var ownCommAmt = (directComm[code] || 0) + ((orderCompleted[code] || 0) * repairBonus);
+      var downPayableSales = 0;
+      payableDown.forEach(function (d) {
+        downPayableSales += (directSales[d.code] || 0);
+      });
+      var sponsorBonus = Math.round(downPayableSales * (tier1Pct / 100));
+      var expMs = new Date(p.expires_at).getTime();
+      var daysLeft = Number.isFinite(expMs) ? Math.ceil((expMs - nowMs) / 86400000) : 365;
+
+      return Object.assign({}, p, {
+        lineage_path: path,
+        upline_depth: path.split('/').length - 1,
+        tier1_count: tier1.length,
+        tier1_codes: tier1.map(function (d) { return d.code; }),
+        total_downline_count: allDown.length,
+        qr_scans: qrScans[code] || 0,
+        order_count: orderCnt[code] || 0,
+        completed_orders: orderCompleted[code] || 0,
+        own_sales: ownSalesAmt,
+        own_commission: ownCommAmt,
+        tier1_sales: downPayableSales,
+        sponsor_bonus: sponsorBonus,
+        total_payout: ownCommAmt + sponsorBonus,
+        days_left: daysLeft
+      });
+    });
+  }
+
   function verifyAdminToken(token) {
     return typeof token === 'string' && token === ADMIN_AUTH_HASH;
   }
@@ -2003,6 +2214,9 @@
     ORDER_STATUS: ORDER_STATUS,
     HQ_ID: HQ_ID,
     KEYS: KEYS,
+    NETWORK_POLICY: NETWORK_POLICY,
+    hydratePartnerCrm: hydratePartnerCrm,
+    buildPartnerNetworkAnalytics: buildPartnerNetworkAnalytics,
     ADMIN_SESSION_KEY: ADMIN_SESSION_KEY,
     ADMIN_AUTH_HASH: ADMIN_AUTH_HASH,
     sha256Hex: sha256Hex,

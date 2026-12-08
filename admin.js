@@ -62,7 +62,7 @@
       state.pageViews = r[12] || [];
     });
   }
-  function renderAll() { renderOrders(); renderBilling(); renderMargins(); renderContracts(); renderPartners(); renderNetwork(); renderPartnerMgmt(); renderAnalytics(); renderAuctionsAdmin(); renderProducts(); renderAffiliateSales(); }
+  function renderAll() { renderOrders(); renderBilling(); renderPartnerBilling(); renderMargins(); renderContracts(); renderPartners(); renderNetwork(); renderPartnerMgmt(); renderAnalytics(); renderAuctionsAdmin(); renderProducts(); renderAffiliateSales(); }
 
   /* ------------------------------------------------------------ 탭 */
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
@@ -350,7 +350,7 @@
    * ============================================================ */
   var monthInput = $('#bill-month');
   monthInput.value = D.currentMonthKey();
-  monthInput.addEventListener('change', renderBilling);
+  monthInput.addEventListener('change', function () { renderBilling(); renderPartnerBilling(); });
 
   function renderBilling() {
     var month = monthInput.value || D.currentMonthKey();
@@ -419,6 +419,62 @@
     window.__DR119_LAST_CSV__ = csv;
     toast('CSV 다운로드: ' + a.download);
   });
+
+  function renderPartnerBilling() {
+    var tb = $('#partner-billing-table tbody');
+    var tf = $('#partner-billing-table tfoot');
+    if (!tb || typeof D.buildPartnerNetworkAnalytics !== 'function') return;
+    var month = monthInput ? monthInput.value : '';
+    var rows = D.buildPartnerNetworkAnalytics(state.partnerLeads || [], state.orders || [], state.affiliateSales || [], state.pageViews || [], { month: month });
+    state.partnerBillingRows = rows;
+    var gradeLbl = { PARTNER: '일반', SENIOR: '우수', LEADER: '팀장', DIRECTOR: '본부장' };
+    var stLbl = { ACTIVE: '활동중', PENDING: '대기', DORMANT: '휴면', SUSPENDED: '정지' };
+    var sumOwn = 0, sumT1 = 0, sumOwnC = 0, sumBonus = 0, sumPay = 0;
+    tb.innerHTML = rows.length ? rows.map(function (r) {
+      sumOwn += r.own_sales; sumT1 += r.tier1_sales; sumOwnC += r.own_commission; sumBonus += r.sponsor_bonus; sumPay += r.total_payout;
+      var bankStr = r.bank_account ? (esc(r.bank_name) + ' ' + esc(r.bank_account) + ' (' + esc(r.bank_holder || r.name) + ')') : '<span class="hint">미등록</span>';
+      return '<tr>' +
+        '<td><strong>' + esc(r.name) + '</strong> <span class="mono">(' + esc(r.agent_code) + ')</span></td>' +
+        '<td>' + esc(gradeLbl[r.member_grade] || r.member_grade) + ' · <span class="chip ' + (r.member_status === 'ACTIVE' ? 'COMPLETED' : 'RECEIVED') + '">' + esc(stLbl[r.member_status] || r.member_status) + '</span></td>' +
+        '<td class="num">' + r.qr_scans + '</td>' +
+        '<td class="num">' + r.completed_orders + '건</td>' +
+        '<td class="num">' + won(r.own_sales) + '</td>' +
+        '<td class="num">' + won(r.tier1_sales) + ' <span class="hint">(' + r.tier1_count + '명)</span></td>' +
+        '<td class="num">' + won(r.own_commission) + '</td>' +
+        '<td class="num" style="color:#0f766e;font-weight:700;">+' + won(r.sponsor_bonus) + '</td>' +
+        '<td class="num"><strong>' + won(r.total_payout) + '</strong></td>' +
+        '<td class="hint">' + bankStr + '</td>' +
+        '</tr>';
+    }).join('') : '<tr><td colspan="10" class="empty">등록된 영업 파트너가 없습니다.</td></tr>';
+    if (tf) {
+      tf.innerHTML = rows.length ? '<tr><td colspan="4"><strong>합계 (' + rows.length + '명 · 1대 한정 정책)</strong></td>' +
+        '<td class="num"><strong>' + won(sumOwn) + '</strong></td>' +
+        '<td class="num"><strong>' + won(sumT1) + '</strong></td>' +
+        '<td class="num"><strong>' + won(sumOwnC) + '</strong></td>' +
+        '<td class="num"><strong>+' + won(sumBonus) + '</strong></td>' +
+        '<td class="num"><strong>' + won(sumPay) + '</strong></td><td></td></tr>' : '';
+    }
+  }
+
+  var btnPartnerBillCsv = $('#btn-partner-bill-csv');
+  if (btnPartnerBillCsv) {
+    btnPartnerBillCsv.addEventListener('click', function () {
+      var rows = state.partnerBillingRows || [];
+      var header = ['정산월', '파트너코드', '성함', '연락처', '등급', '상태', '후원인', 'QR스캔', '완료건수', '본인매출', '1대매출', '본인수당', '1대후원보너스', '총지급예정금', '은행', '계좌번호', '예금주'];
+      var month = monthInput ? monthInput.value : '';
+      var data = [header].concat(rows.map(function (r) {
+        return [month, r.agent_code, r.name, r.phone, r.member_grade, r.member_status, r.sponsor_code || 'HQ', r.qr_scans, r.completed_orders, r.own_sales, r.tier1_sales, r.own_commission, r.sponsor_bonus, r.total_payout, r.bank_name || '', r.bank_account || '', r.bank_holder || ''];
+      }));
+      var csv = D.toCSV(data);
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'dr119_partner_settlement_' + (month || 'all') + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      toast('영업 파트너 정산 CSV 다운로드 완료');
+    });
+  }
 
   /* ============================================================
    * 3. 마진 세팅 + 부가 계약
@@ -547,7 +603,7 @@
     var ct = $('#network-centers-table tbody');
     if (ct) {
       var origin = 'https://dr119.org/';
-      ct.innerHTML = state.partners.agents.map(function (a) {
+      var baseRows = (state.partners.agents || []).map(function (a) {
         return '<tr>' +
           '<td class="mono">' + esc(a.agent_id) + '</td>' +
           '<td>' + (a.role === 'DOCTOR' ? '<span class="chip CONFIRMED">수리 닥터</span>' : '<span class="chip ACTIVE">지역 수리 센터</span>') + '</td>' +
@@ -556,7 +612,22 @@
           '<td><span class="pos">본사 기술·품질 교육 수료</span></td>' +
           '<td><span class="qr-link">' + esc(origin + '?agent_id=' + a.agent_id) + '</span></td>' +
           '</tr>';
-      }).join('');
+      });
+      var leadRows = (state.partnerLeads || []).filter(function (l) {
+        return l.member_status !== 'SUSPENDED';
+      }).map(function (l) {
+        var code = l.agent_code || l.id;
+        return '<tr>' +
+          '<td class="mono">' + esc(code) + '</td>' +
+          '<td><span class="chip ACTIVE">' + esc(l.role_label || '영업 파트너') + '</span></td>' +
+          '<td>' + esc(l.name) + '</td>' +
+          '<td>' + esc(l.region || '전국') + '</td>' +
+          '<td>' + esc(l.training_status || '활동중') + '</td>' +
+          '<td><span class="qr-link">' + esc(origin + '?agent_id=' + code) + '</span></td>' +
+          '</tr>';
+      });
+      var allRows = leadRows.concat(baseRows);
+      ct.innerHTML = allRows.length ? allRows.join('') : '<tr><td colspan="6" class="empty">등록된 센터·닥터·파트너가 없습니다.</td></tr>';
     }
     var lt = $('#leads-table tbody');
     if (lt) {
@@ -599,11 +670,17 @@
     var cTbody = $('#pm-community-table tbody');
     if (!kpiBox || !pTbody || !kTbody || !cTbody) return;
 
-    var leads = state.partnerLeads || [];
+    var leadsRaw = state.partnerLeads || [];
+    var enriched = (typeof D.buildPartnerNetworkAnalytics === 'function')
+      ? D.buildPartnerNetworkAnalytics(leadsRaw, state.orders || [], state.affiliateSales || [], state.pageViews || [])
+      : leadsRaw;
+    state.enrichedPartners = enriched;
     var posts = state.partnerCommunity || [];
-    var sponsored = leads.filter(function (l) { return l.sponsor_code && l.sponsor_code !== 'HQ'; });
-    var kitOrders = leads.filter(function (l) { return l.card_requested; });
+    var sponsored = enriched.filter(function (l) { return l.sponsor_code && l.sponsor_code !== 'HQ'; });
+    var kitOrders = enriched.filter(function (l) { return l.card_requested; });
     var openPosts = posts.filter(function (p) { return !p.admin_reply; });
+    var totalQrScans = enriched.reduce(function (acc, r) { return acc + (r.qr_scans || 0); }, 0);
+    var totalPayout = enriched.reduce(function (acc, r) { return acc + (r.total_payout || 0); }, 0);
 
     var badge = $('#badge-partner-open');
     var openCnt = kitOrders.filter(function (k) { return k.card_request_status !== '발송완료'; }).length + openPosts.length;
@@ -613,22 +690,43 @@
     }
 
     kpiBox.innerHTML =
-      '<div class="kpi accent"><div class="label">전체 영업 파트너</div><div class="value">' + leads.length + '명</div><div class="sub">소개자 연결 ' + sponsored.length + '명</div></div>' +
-      '<div class="kpi"><div class="label">명함·스티커 제작 신청</div><div class="value">' + kitOrders.length + '건</div><div class="sub">발송 대기 ' + kitOrders.filter(function (k) { return k.card_request_status !== '발송완료'; }).length + '건</div></div>' +
+      '<div class="kpi accent"><div class="label">전체 영업회원</div><div class="value">' + enriched.length + '명</div><div class="sub">소개(후원) 연결 ' + sponsored.length + '명 · 1대 정산 적용</div></div>' +
+      '<div class="kpi"><div class="label">누적 QR 스캔 · 수당</div><div class="value">' + totalQrScans + '회</div><div class="sub">예상 지급액 ' + won(totalPayout) + '</div></div>' +
+      '<div class="kpi"><div class="label">명함·스티커 신청</div><div class="value">' + kitOrders.length + '건</div><div class="sub">발송 대기 ' + kitOrders.filter(function (k) { return k.card_request_status !== '발송완료'; }).length + '건</div></div>' +
       '<div class="kpi"><div class="label">커뮤니티 제안·문의</div><div class="value">' + posts.length + '건</div><div class="sub">미답변 ' + openPosts.length + '건</div></div>';
 
-    pTbody.innerHTML = leads.length ? leads.map(function (l) {
-      var done = l.training_status === '교육·인증 완료';
+    var q = ($('#pm-search') && $('#pm-search').value || '').trim().toLowerCase();
+    var fStatus = ($('#pm-filter-status') && $('#pm-filter-status').value) || 'ALL';
+    var fGrade = ($('#pm-filter-grade') && $('#pm-filter-grade').value) || 'ALL';
+    var filtered = enriched.filter(function (l) {
+      if (fStatus !== 'ALL' && (l.member_status || 'ACTIVE') !== fStatus) return false;
+      if (fGrade !== 'ALL' && (l.member_grade || 'PARTNER') !== fGrade) return false;
+      if (q) {
+        var hay = [l.name, l.agent_code, l.phone, l.region, l.sponsor_code, l.lineage_path].join(' ').toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+
+    var gradeLbl = { PARTNER: '일반', SENIOR: '우수', LEADER: '팀장', DIRECTOR: '본부장' };
+    var stLbl = { ACTIVE: '활동중', PENDING: '승인대기', DORMANT: '휴면', SUSPENDED: '정지' };
+    pTbody.innerHTML = filtered.length ? filtered.map(function (l) {
+      var st = l.member_status || 'ACTIVE';
+      var stChip = st === 'ACTIVE' ? 'COMPLETED' : (st === 'SUSPENDED' ? 'CANCELLED' : 'RECEIVED');
+      var expStr = l.expires_at ? String(l.expires_at).slice(0, 10) : '-';
+      var dDay = (typeof l.days_left === 'number') ? ('D-' + Math.max(0, l.days_left)) : '';
+      var bankLine = l.bank_account ? (esc(l.bank_name) + ' ' + esc(l.bank_account)) : '계좌 미등록';
       return '<tr>' +
-        '<td>' + fmtDate(l.created_at) + '</td>' +
-        '<td class="mono"><strong>' + esc(l.agent_code || '-') + '</strong></td>' +
-        '<td><strong>' + esc(l.name) + '</strong><br><span class="hint">' + esc(l.role_label || l.role) + '</span></td>' +
-        '<td>' + esc(l.phone || '-') + '<br><span class="hint">' + esc(l.region || '전국') + '</span></td>' +
-        '<td class="mono">' + (l.sponsor_code ? '<span class="chip ACTIVE">' + esc(l.sponsor_code) + '</span>' : '<span class="hint">본사 직속</span>') + '</td>' +
-        '<td><span class="chip ' + (done ? 'COMPLETED' : 'RECEIVED') + '">' + esc(l.training_status || '가입 완료') + '</span></td>' +
-        '<td>' + (done ? '' : '<button type="button" class="btn small pm-approve-btn" data-id="' + esc(l.id) + '">인증 완료</button>') + '</td>' +
+        '<td>' + fmtDate(l.created_at) + '<br><span class="hint">만료 ' + esc(expStr) + ' (' + esc(dDay) + ')</span></td>' +
+        '<td class="mono"><strong>' + esc(l.agent_code || '-') + '</strong><br><span class="hint" title="' + esc(l.lineage_path || '') + '">계보 ' + esc(l.upline_depth || 1) + '대</span></td>' +
+        '<td><strong>' + esc(l.name) + '</strong> <span class="chip">' + esc(gradeLbl[l.member_grade] || '일반') + '</span><br><span class="hint">' + esc(l.role_label || l.role) + '</span></td>' +
+        '<td>' + esc(l.phone || '-') + ' · ' + esc(l.region || '전국') + '<br><span class="hint">' + bankLine + '</span></td>' +
+        '<td class="mono">' + (l.sponsor_code ? '<span class="chip ACTIVE">' + esc(l.sponsor_code) + '</span>' : '<span class="hint">본사 직속</span>') + '<br><span class="hint">1대 ' + (l.tier1_count || 0) + '명 / 전체 ' + (l.total_downline_count || 0) + '명</span></td>' +
+        '<td class="num">스캔 <strong>' + (l.qr_scans || 0) + '</strong> · 접수 ' + (l.order_count || 0) + '건<br><span class="hint">본인 ' + won(l.own_sales || 0) + ' / 1대 ' + won(l.tier1_sales || 0) + '</span></td>' +
+        '<td><span class="chip ' + stChip + '">' + esc(stLbl[st] || st) + '</span></td>' +
+        '<td><button type="button" class="btn small primary pm-edit-btn" data-id="' + esc(l.id) + '">상세·수정</button></td>' +
         '</tr>';
-    }).join('') : '<tr><td colspan="7" class="empty">등록된 영업 파트너가 없습니다.</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="empty">조건에 맞는 영업 파트너가 없습니다.</td></tr>';
 
     kTbody.innerHTML = kitOrders.length ? kitOrders.map(function (k) {
       var st = k.card_request_status || '신청접수';
@@ -903,12 +1001,97 @@
     });
   }
 
+  ['#pm-search', '#pm-filter-status', '#pm-filter-grade'].forEach(function (sel) {
+    var el = $(sel);
+    if (el) el.addEventListener(sel === '#pm-search' ? 'input' : 'change', renderPartnerMgmt);
+  });
+
+  var pcrmDlg = $('#partner-crm-dialog');
+  var pcrmForm = $('#pcrm-form');
+  function openPartnerCrmModal(partner) {
+    if (!pcrmDlg || !pcrmForm) return;
+    var isNew = !partner;
+    $('#pcrm-title').textContent = isNew ? '영업 파트너 수동 등록' : ('영업 파트너 상세 관리 — ' + (partner.agent_code || ''));
+    $('#pcrm-id').value = isNew ? '' : (partner.id || '');
+    $('#pcrm-code').value = isNew ? '' : (partner.agent_code || '');
+    $('#pcrm-name').value = isNew ? '' : (partner.name || '');
+    $('#pcrm-phone').value = isNew ? '' : (partner.phone || '');
+    $('#pcrm-region').value = isNew ? '전국' : (partner.region || '전국');
+    $('#pcrm-role').value = isNew ? 'SALES_PARTNER' : (partner.role || 'SALES_PARTNER');
+    $('#pcrm-sponsor').value = isNew ? '' : (partner.sponsor_code || '');
+    $('#pcrm-grade').value = isNew ? 'PARTNER' : (partner.member_grade || 'PARTNER');
+    $('#pcrm-status').value = isNew ? 'ACTIVE' : (partner.member_status || 'ACTIVE');
+    var expDate = (partner && partner.expires_at) ? String(partner.expires_at).slice(0, 10) : new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
+    $('#pcrm-expires').value = expDate;
+    $('#pcrm-bank-name').value = isNew ? '' : (partner.bank_name || '');
+    $('#pcrm-bank-account').value = isNew ? '' : (partner.bank_account || '');
+    $('#pcrm-bank-holder').value = isNew ? '' : (partner.bank_holder || '');
+    $('#pcrm-training').value = isNew ? '교육·인증 완료' : (partner.training_status || '가입 완료 · QR 활성');
+    $('#pcrm-memo').value = isNew ? '' : (partner.admin_memo || partner.plain_memo || '');
+    var infoEl = $('#pcrm-lineage-info');
+    if (infoEl) {
+      if (isNew) {
+        infoEl.innerHTML = '신규 등록 시 고유 QR 코드(<code>DR...</code>)가 자동 발급되며, 후원인 코드를 입력하면 네트워크 계보에 즉시 연결됩니다.';
+      } else {
+        infoEl.innerHTML = '<strong>네트워크 계보 경로:</strong> <code>' + esc(partner.lineage_path || 'HQ') + '</code> (' + (partner.upline_depth || 1) + '대)<br>' +
+          '<strong>직속 1대 하위 파트너 (' + (partner.tier1_count || 0) + '명):</strong> ' + ((partner.tier1_codes && partner.tier1_codes.length) ? esc(partner.tier1_codes.join(', ')) : '없음') +
+          ' · <strong>전체 하위 조직:</strong> ' + (partner.total_downline_count || 0) + '명<br>' +
+          '<strong>QR 링크:</strong> <code>https://dr119.org/?agent_id=' + esc(partner.agent_code) + '</code>';
+      }
+    }
+    if (typeof pcrmDlg.showModal === 'function') pcrmDlg.showModal();
+    else pcrmDlg.setAttribute('open', '');
+  }
+
+  var btnPmAdd = $('#btn-pm-add-partner');
+  if (btnPmAdd) btnPmAdd.addEventListener('click', function () { openPartnerCrmModal(null); });
+  var pcrmCancel = $('#pcrm-cancel');
+  if (pcrmCancel) pcrmCancel.addEventListener('click', function () { if (pcrmDlg && pcrmDlg.close) pcrmDlg.close(); });
+
+  if (pcrmForm) {
+    pcrmForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var id = $('#pcrm-id').value.trim();
+      var roleVal = $('#pcrm-role').value;
+      var roleLbl = roleVal === 'LOCAL_CENTER' ? '지역 설치 대리점·센터' : (roleVal === 'REPAIR_DOCTOR' ? '수리 닥터(엔지니어)' : '평생 수익 영업 파트너');
+      var payload = {
+        name: $('#pcrm-name').value.trim(),
+        phone: $('#pcrm-phone').value.trim(),
+        region: $('#pcrm-region').value.trim() || '전국',
+        role: roleVal,
+        role_label: roleLbl,
+        sponsor_code: $('#pcrm-sponsor').value.trim().toUpperCase() || null,
+        member_grade: $('#pcrm-grade').value,
+        member_status: $('#pcrm-status').value,
+        expires_at: $('#pcrm-expires').value ? ($('#pcrm-expires').value + 'T23:59:59+09:00') : null,
+        bank_name: $('#pcrm-bank-name').value.trim(),
+        bank_account: $('#pcrm-bank-account').value.trim(),
+        bank_holder: $('#pcrm-bank-holder').value.trim(),
+        training_status: $('#pcrm-training').value.trim() || '교육·인증 완료',
+        admin_memo: $('#pcrm-memo').value.trim()
+      };
+      var p = id ? api.updatePartnerLead(id, payload) : api.submitPartnerLead(payload);
+      p.then(function () {
+        if (pcrmDlg && pcrmDlg.close) pcrmDlg.close();
+        toast(id ? '영업 파트너 정보가 실서버에 저장되었습니다.' : '신규 영업 파트너가 실서버에 등록되었습니다.');
+        return refresh();
+      }).catch(function (err) { toast('저장 실패: ' + err.message, true); });
+    });
+  }
+
   var pmPartnersTable = $('#pm-partners-table tbody');
   if (pmPartnersTable) {
     pmPartnersTable.addEventListener('click', function (e) {
+      var editBtn = e.target.closest('.pm-edit-btn');
+      if (editBtn) {
+        var pid = editBtn.getAttribute('data-id');
+        var found = (state.enrichedPartners || state.partnerLeads || []).find(function (x) { return x.id === pid; });
+        if (found) openPartnerCrmModal(found);
+        return;
+      }
       var btn = e.target.closest('.pm-approve-btn');
       if (!btn) return;
-      api.updatePartnerLead(btn.getAttribute('data-id'), { training_status: '교육·인증 완료' }).then(function () {
+      api.updatePartnerLead(btn.getAttribute('data-id'), { training_status: '교육·인증 완료', member_status: 'ACTIVE' }).then(function () {
         toast('파트너 인증 완료로 반영되었습니다.');
         return refresh();
       }).catch(function (err) { toast('저장 실패: ' + err.message, true); });
@@ -960,8 +1143,23 @@
         '<td class="num">' + won(p.supply_price) + '</td>' +
         '<td class="num"><span class="chip" style="background:#fee500;color:#191919;font-weight:700;">' + p.partner_share_pct + '% (' + won(Math.round(p.price * p.partner_share_pct / 100)) + ')</span></td>' +
         '<td><span class="chip COMPLETED">' + esc(p.status) + '</span></td>' +
+        '<td><button type="button" class="btn small prod-del-btn" data-id="' + esc(p.id) + '" style="color:#ea1917;">삭제</button></td>' +
         '</tr>';
-    }).join('') : '<tr><td colspan="7" class="empty">등록된 제휴 상품이 없습니다.</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="empty">등록된 제휴 상품이 없습니다.</td></tr>';
+  }
+
+  var adminProdTable = $('#admin-products-table tbody');
+  if (adminProdTable) {
+    adminProdTable.addEventListener('click', function (e) {
+      var btn = e.target.closest('.prod-del-btn');
+      if (!btn) return;
+      var id = btn.getAttribute('data-id');
+      if (!confirm('상품(' + id + ')을 삭제하시겠습니까?')) return;
+      api.deleteProduct(id).then(function () {
+        toast('상품이 삭제되었습니다.');
+        return refresh();
+      }).catch(function (err) { toast('삭제 실패: ' + err.message, true); });
+    });
   }
 
   function renderAffiliateSales() {
