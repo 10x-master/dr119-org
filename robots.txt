@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /partner.html
+Disallow: /scratch/
+Disallow: /tests/
+
+Sitemap: https://dr119.org/sitemap.xml
