@@ -197,9 +197,106 @@
       padding: 36px 0 52px; font-size: 0.82rem; color: var(--muted); line-height: 1.65;
     }
     footer strong { color: var(--ink); }
+    /* 5종 90x50mm 명함·QR 스티커 디자인 프리뷰 & 선택기 */
+    .biz-card-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 5;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.12);
+      margin-bottom: 10px;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .biz-card-topband {
+      display: none;
+      padding: 6px 14px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .biz-card-body {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+    }
+    .biz-card-left { min-width: 0; flex: 1; }
+    .biz-card-kicker { font-size: 0.68rem; font-weight: 800; margin-bottom: 4px; }
+    .biz-card-brand {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 1.05rem; font-weight: 900; letter-spacing: -0.03em; margin-bottom: 6px;
+    }
+    .biz-card-brand img { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; background: #fff; }
+    .biz-card-person { font-size: 0.88rem; font-weight: 800; margin-bottom: 4px; }
+    .biz-card-meta { font-size: 0.72rem; line-height: 1.48; }
+    .biz-card-qrbox { text-align: center; flex-shrink: 0; }
+    .biz-card-qrbox img {
+      display: block; width: 78px; height: 78px;
+      border-radius: 6px; padding: 4px; background: #ffffff;
+    }
+    .biz-card-qrbox span { display: block; font-size: 0.62rem; font-weight: 800; margin-top: 3px; }
+
+    /* ① 순백 미니멀 */
+    .biz-card-stage.theme-white { background: #ffffff; color: #111111; border: 1.5px solid #111111; }
+    .biz-card-stage.theme-white .biz-card-kicker { color: #ea1917; }
+    .biz-card-stage.theme-white .biz-card-meta { color: #475569; }
+    .biz-card-stage.theme-white .biz-card-qrbox img { border: 1px solid #e2e8f0; }
+
+    /* ② 시그니처 레드 */
+    .biz-card-stage.theme-red { background: #ffffff; color: #111111; border: 1.5px solid #ea1917; }
+    .biz-card-stage.theme-red .biz-card-topband { display: block; background: #ea1917; color: #ffffff; }
+    .biz-card-stage.theme-red .biz-card-kicker { display: none; }
+    .biz-card-stage.theme-red .biz-card-meta { color: #334155; }
+    .biz-card-stage.theme-red .biz-card-qrbox img { border: 1.5px solid #fecaca; }
+
+    /* ③ 프레스티지 다크 */
+    .biz-card-stage.theme-dark { background: linear-gradient(135deg, #111111 0%, #262626 100%); color: #ffffff; border: 1.5px solid #111111; }
+    .biz-card-stage.theme-dark .biz-card-kicker { color: #facc15; }
+    .biz-card-stage.theme-dark .biz-card-person { color: #ffffff; }
+    .biz-card-stage.theme-dark .biz-card-meta { color: #cbd5e1; }
+    .biz-card-stage.theme-dark .biz-card-meta strong { color: #fde047 !important; }
+    .biz-card-stage.theme-dark .biz-card-qrbox span { color: #fde047; }
+
+    /* ④ 테크 틸 (인테리어·주방설비) */
+    .biz-card-stage.theme-teal { background: #ffffff; color: #0f172a; border: 1.5px solid #0f766e; border-left: 10px solid #0f766e; }
+    .biz-card-stage.theme-teal .biz-card-kicker { color: #0f766e; }
+    .biz-card-stage.theme-teal .biz-card-meta { color: #475569; }
+    .biz-card-stage.theme-teal .biz-card-qrbox img { border: 1.5px solid #99f6e4; }
+
+    /* ⑤ 카카오 옐로우 (고시인성 현장 스티커) */
+    .biz-card-stage.theme-yellow { background: #fee500; color: #191919; border: 2px solid #191919; }
+    .biz-card-stage.theme-yellow .biz-card-kicker { color: #c81412; }
+    .biz-card-stage.theme-yellow .biz-card-meta { color: #191919; }
+    .biz-card-stage.theme-yellow .biz-card-qrbox img { border: 1.5px solid #191919; }
+
+    .card-design-picker {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 12px;
+    }
+    .design-chip {
+      border: 1.5px solid rgba(25,25,25,0.22); border-radius: 8px; padding: 6px 3px;
+      background: #ffffff; color: #111111; font-size: 0.68rem; font-weight: 800;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .design-chip:hover { transform: translateY(-1px); }
+    .design-chip.active { border-color: #ea1917; box-shadow: 0 0 0 2px rgba(234,25,23,0.22); }
+    .design-swatch {
+      width: 24px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.18); display: block;
+    }
+
     @media (max-width: 640px) {
       .header-tag { display: none !important; }
       .back-link { white-space: nowrap; font-size: 0.8rem; }
+      .biz-card-body { padding: 10px 12px; gap: 8px; }
+      .biz-card-qrbox img { width: 64px; height: 64px; }
+      .card-design-picker { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+      .design-chip { font-size: 0.62rem; padding: 5px 2px; }
     }
   </style>
 </head>
@@ -407,21 +504,56 @@
           <p class="desc" id="kit-guide-desc">왼쪽에서 <strong>카카오 로그인</strong>하시면 아래 예시가 내 Dr.119 코드·추천 링크·실물 QR로 즉시 전환됩니다.</p>
 
           <div id="my-qr-result" class="sticker-box" style="margin-top:10px;text-align:left;background:#fee500;border-color:#191919;">
-            <!-- 1. 실물 영업 명함 미리보기 (90x50mm 비율) -->
-            <div style="font-size:0.78rem;font-weight:800;color:#191919;margin-bottom:6px;">① 실물 영업 명함 예시 (90×50mm)</div>
-            <div style="border:1.5px solid #111111;border-radius:10px;padding:14px 16px;background:#ffffff;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;box-shadow:0 4px 14px rgba(0,0,0,0.06);">
-              <div style="min-width:0;">
-                <div style="font-size:0.7rem;font-weight:800;color:#ea1917;margin-bottom:2px;">모든 초음파 세척기 실비 수리 · 주방·인테리어</div>
-                <div style="font-size:1.05rem;font-weight:900;color:#111111;letter-spacing:-0.03em;">닥터<span style="color:#ea1917;">119</span> <span id="card-preview-name" style="font-size:0.86rem;font-weight:700;color:#333333;">홍길동 파트너</span></div>
-                <div style="font-size:0.74rem;color:#555555;margin-top:6px;line-height:1.45;">
-                  직통: <strong id="card-preview-phone" style="color:#111111;">010-0000-0000</strong> · 대표번호 1661-0783<br>
-                  파트너 코드: <strong id="card-preview-code" style="color:#ea1917;">DR119-SAMPLE</strong>
+            <!-- 1. 실물 영업 명함·QR 스티커 미리보기 (90x50mm 비율 · 5종 디자인 선택) -->
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
+              <span style="font-size:0.78rem;font-weight:800;color:#191919;">① 명함·QR 스티커 디자인 선택 (90×50mm 규격)</span>
+              <span id="selected-design-label" style="font-size:0.72rem;font-weight:800;color:#c81412;">① 순백 미니멀</span>
+            </div>
+
+            <div id="biz-card-stage" class="biz-card-stage theme-white">
+              <div class="biz-card-topband">모든 초음파 세척기 긴급 A/S · 부품 실비 수리 · 주방·인테리어</div>
+              <div class="biz-card-body">
+                <div class="biz-card-left">
+                  <div class="biz-card-kicker">모든 초음파 세척기 실비 수리 · 주방·인테리어</div>
+                  <div class="biz-card-brand">
+                    <img src="icons/dr119-mascot-icon.png" alt="초음파닥터119">
+                    <span>초음파닥터<strong style="color:#ea1917;">119</strong></span>
+                  </div>
+                  <div class="biz-card-person" id="card-preview-name">홍길동 파트너</div>
+                  <div class="biz-card-meta">
+                    직통: <strong id="card-preview-phone" style="color:#111111;">010-0000-0000</strong><br>
+                    코드: <strong id="card-preview-code" style="color:#ea1917;">DR119-SAMPLE</strong> · 대표 1661-0783
+                  </div>
+                </div>
+                <div class="biz-card-qrbox">
+                  <img id="my-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Fdr119.org%2F%3Fagent_id%3DDR119-SAMPLE" alt="내 전용 실물 QR 스티커">
+                  <span>카메라 스캔 · 10초 접수</span>
                 </div>
               </div>
-              <div style="text-align:center;flex-shrink:0;">
-                <img id="my-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=https%3A%2F%2Fdr119.org%2F%3Fagent_id%3DDR119-SAMPLE" alt="내 전용 실물 QR 스티커" width="76" height="76" style="display:block;border:1px solid #e5e5e5;border-radius:6px;padding:3px;background:#ffffff;">
-                <span style="font-size:0.64rem;font-weight:800;color:#111111;">10초 수리 접수</span>
-              </div>
+            </div>
+
+            <!-- 5개 샘플 디자인 선택 버튼 -->
+            <div class="card-design-picker" role="radiogroup" aria-label="명함 및 QR 스티커 디자인 5종 선택">
+              <button type="button" class="design-chip active" data-design="white" data-label="① 순백 미니멀">
+                <span class="design-swatch" style="background:#ffffff;"></span>
+                <span>① 순백</span>
+              </button>
+              <button type="button" class="design-chip" data-design="red" data-label="② 시그니처 레드">
+                <span class="design-swatch" style="background:linear-gradient(180deg,#ea1917 45%,#ffffff 45%);"></span>
+                <span>② 레드</span>
+              </button>
+              <button type="button" class="design-chip" data-design="dark" data-label="③ 프레스티지 다크">
+                <span class="design-swatch" style="background:#111111;"></span>
+                <span>③ 다크</span>
+              </button>
+              <button type="button" class="design-chip" data-design="teal" data-label="④ 테크 틸">
+                <span class="design-swatch" style="background:linear-gradient(90deg,#0f766e 35%,#ffffff 35%);"></span>
+                <span>④ 틸</span>
+              </button>
+              <button type="button" class="design-chip" data-design="yellow" data-label="⑤ 카카오 옐로우">
+                <span class="design-swatch" style="background:#fee500;"></span>
+                <span>⑤ 옐로우</span>
+              </button>
             </div>
 
             <!-- 2. QR 코드 · 추천 링크 정보 -->
@@ -671,14 +803,33 @@
         });
       });
 
+      var selectedDesign = 'white';
+      var selectedDesignLabel = '① 순백 미니멀';
+      var cardStage = document.getElementById('biz-card-stage');
+      var designLabelEl = document.getElementById('selected-design-label');
+      var designChips = document.querySelectorAll('.design-chip');
+      Array.prototype.forEach.call(designChips, function (chip) {
+        chip.addEventListener('click', function () {
+          selectedDesign = chip.getAttribute('data-design') || 'white';
+          selectedDesignLabel = chip.getAttribute('data-label') || '① 순백 미니멀';
+          Array.prototype.forEach.call(designChips, function (c) { c.classList.remove('active'); });
+          chip.classList.add('active');
+          if (cardStage) {
+            cardStage.className = 'biz-card-stage theme-' + selectedDesign;
+          }
+          if (designLabelEl) designLabelEl.textContent = selectedDesignLabel;
+        });
+      });
+
       document.getElementById('btn-request-card').addEventListener('click', function () {
         if (!currentPartner) return;
         var sel = document.getElementById('kit-print-type');
         var printType = sel ? sel.value : 'CARD_90x50';
-        var printLabel = sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '영업 명함';
+        var basePrintLabel = sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '영업 명함';
+        var printLabel = '[' + selectedDesignLabel + '] ' + basePrintLabel;
         var patch = {
           card_requested: true,
-          card_request_type: printType,
+          card_request_type: printType + '_' + selectedDesign.toUpperCase(),
           card_request_label: printLabel,
           card_request_status: '신청접수',
           card_requested_at: new Date().toISOString(),
@@ -725,13 +876,23 @@
       document.getElementById('btn-print-my-qr').addEventListener('click', function () {
         if (!currentPartner) return;
         var url = 'https://dr119.org/?agent_id=' + encodeURIComponent(currentPartner.agent_code);
-        var w = window.open('', '_blank', 'width=420,height=560');
+        var w = window.open('', '_blank', 'width=520,height=420');
         if (!w) return;
         var safeName = (D && typeof D.escapeHTML === 'function') ? D.escapeHTML(currentPartner.name || '담당 파트너') : String(currentPartner.name || '담당 파트너');
         var rawPhone = (currentPartner.phone && currentPartner.phone !== '카카오인증완료') ? currentPartner.phone : '1661-0783';
         var safePhone = (D && typeof D.escapeHTML === 'function') ? D.escapeHTML(rawPhone) : String(rawPhone);
         var safeCode = (D && typeof D.escapeHTML === 'function') ? D.escapeHTML(currentPartner.agent_code) : String(currentPartner.agent_code || '');
-        w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>닥터119 QR 스티커</title></head><body style="font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;"><div style="border:3px solid #111;border-radius:14px;padding:24px;text-align:center;width:290px;"><div style="color:#ea1917;font-weight:800;font-size:13px;">모든 초음파 세척기 긴급 A/S</div><div style="font-size:24px;font-weight:900;margin:4px 0 12px;">닥터<span style="color:#ea1917;">119</span></div><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(url) + '" width="180" height="180"><div style="font-size:14px;font-weight:800;margin-top:10px;">카메라 스캔 → 10초 수리·상담 접수</div><div style="font-size:14px;font-weight:900;color:#ea1917;margin-top:6px;">담당 ' + safeName + ' · ' + safePhone + '</div><div style="font-size:11px;color:#555;margin-top:4px;">코드: ' + safeCode + ' · 대표상담 1661-0783</div></div><script>setTimeout(function(){window.print();},400);<' + '/script></body></html>');
+        var themes = {
+          white:  { bg: '#ffffff', fg: '#111111', border: '1.5px solid #111111', kicker: '#ea1917', sub: '#475569', accent: '#ea1917', band: '', leftBar: '' },
+          red:    { bg: '#ffffff', fg: '#111111', border: '1.5px solid #ea1917', kicker: '#ea1917', sub: '#334155', accent: '#ea1917', band: 'background:#ea1917;color:#ffffff;', leftBar: '' },
+          dark:   { bg: '#111111', fg: '#ffffff', border: '1.5px solid #111111', kicker: '#facc15', sub: '#cbd5e1', accent: '#fde047', band: '', leftBar: '' },
+          teal:   { bg: '#ffffff', fg: '#0f172a', border: '1.5px solid #0f766e', kicker: '#0f766e', sub: '#475569', accent: '#0f766e', band: '', leftBar: 'border-left:5mm solid #0f766e;' },
+          yellow: { bg: '#fee500', fg: '#191919', border: '2px solid #191919', kicker: '#c81412', sub: '#191919', accent: '#c81412', band: '', leftBar: '' }
+        };
+        var t = themes[selectedDesign] || themes.white;
+        var bandHtml = t.band ? '<div style="' + t.band + 'padding:2mm 4mm;font-size:8pt;font-weight:800;">모든 초음파 세척기 긴급 A/S · 부품 실비 수리</div>' : '';
+        var kickerHtml = t.band ? '' : '<div style="font-size:7.5pt;font-weight:800;color:' + t.kicker + ';margin-bottom:1.5mm;">모든 초음파 세척기 실비 수리 · 주방·인테리어</div>';
+        w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>초음파닥터119 명함·QR 스티커 (90x50mm)</title><style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}body{font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:#f8fafc;}</style></head><body><div style="width:90mm;height:50mm;border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;background:' + t.bg + ';color:' + t.fg + ';border:' + t.border + ';' + t.leftBar + '">' + bandHtml + '<div style="flex:1;display:flex;justify-content:space-between;align-items:center;padding:3.5mm 4.5mm;gap:3mm;"><div style="min-width:0;flex:1;">' + kickerHtml + '<div style="font-size:13pt;font-weight:900;letter-spacing:-0.03em;margin-bottom:1.5mm;">초음파닥터<span style="color:#ea1917;">119</span></div><div style="font-size:10.5pt;font-weight:800;margin-bottom:1.5mm;">' + safeName + ' 파트너</div><div style="font-size:8pt;color:' + t.sub + ';line-height:1.45;">직통: <strong style="color:' + t.accent + ';">' + safePhone + '</strong><br>코드: <strong style="color:' + t.accent + ';">' + safeCode + '</strong> · 대표 1661-0783</div></div><div style="text-align:center;flex-shrink:0;"><img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(url) + '" style="width:24mm;height:24mm;background:#fff;padding:1.2mm;border-radius:1.5mm;display:block;"><div style="font-size:6.5pt;font-weight:800;margin-top:1mm;color:' + t.accent + ';">카메라 스캔 · 10초 접수</div></div></div></div><script>setTimeout(function(){window.print();},450);<' + '/script></body></html>');
         w.document.close();
       });
     })();
