@@ -1,6 +1,6 @@
 {
-  "name": "Dr.119 초음파 세척기 119 긴급 AS",
-  "short_name": "Dr.119",
+  "name": "초음파닥터119 — 모든 초음파 세척기 수리·긴급 AS",
+  "short_name": "초음파닥터119",
   "description": "사진 한 장이면 끝나는 업소용·싱크볼 초음파 세척기 투명 실비 수리·AS 접수",
   "start_url": "./index.html",
   "scope": "./",
@@ -26,12 +26,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "./icons/dr119-logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }
