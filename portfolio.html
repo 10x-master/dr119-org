@@ -185,11 +185,15 @@
     </section>
 
     <section class="wrap">
-      <div class="filter-bar" role="tablist" aria-label="현장 분류 필터">
-        <button type="button" class="filter-btn active" data-cat="ALL">전체 현장 (10)</button>
-        <button type="button" class="filter-btn" data-cat="HOME">가정용 초음파세척기 (4)</button>
-        <button type="button" class="filter-btn" data-cat="AS">AS · 발진기 · 배관 점검 (4)</button>
-        <button type="button" class="filter-btn" data-cat="CAFE">업소용 카페 · 카운터 시공 (2)</button>
+      <div class="filter-bar" role="tablist" aria-label="현장 분류 필터" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="filter-btn active" data-cat="ALL" id="f-all">전체 현장 (74)</button>
+          <button type="button" class="filter-btn" data-cat="COMMERCIAL" id="f-com">업소용 식당 (44)</button>
+          <button type="button" class="filter-btn" data-cat="HOME" id="f-home">가정용·빌트인 (16)</button>
+          <button type="button" class="filter-btn" data-cat="CAFE" id="f-cafe">카페·디저트 (10)</button>
+          <button type="button" class="filter-btn" data-cat="AS" id="f-as">AS·발진기·배관 (4)</button>
+        </div>
+        <input type="search" id="pf-search" placeholder="업종·지역 검색 (예: 닭갈비, 카페, 국밥, 용인)" style="height:38px;padding:0 14px;border:1px solid #d1d5db;border-radius:999px;font-size:0.84rem;min-width:230px;font-family:inherit;">
       </div>
 
       <div class="gallery-grid" id="pf-grid"></div>
@@ -237,6 +241,7 @@
   </footer>
 
   <script src="dr119-core.js"></script>
+  <script src="portfolio-cases.js"></script>
   <script>
     (function () {
       var yr = document.getElementById('yr');
@@ -305,7 +310,26 @@
         }
       ];
 
+      // 전국 실전 설치 사례 64건 자동 결합 (총 74건)
+      var EXTRA = Array.isArray(window.DR119_PORTFOLIO_CASES) ? window.DR119_PORTFOLIO_CASES : [];
+      EXTRA.forEach(function (c) {
+        var mappedCat = c.category === 'cafe' ? 'CAFE' : (c.category === 'home' ? 'HOME' : (c.category === 'as' ? 'AS' : 'COMMERCIAL'));
+        ITEMS.push({
+          cat: mappedCat,
+          tag: c.tag + (c.date ? ' · ' + c.date : ''),
+          title: c.title,
+          desc: c.title + ' 현장 초음파세척기 설치 및 시운전 완료 사례입니다. 초음파닥터119는 전국 업소용·카페·가정용 설치와 사후 AS를 책임집니다.',
+          src: c.image
+        });
+      });
+
+      var counts = { ALL: ITEMS.length, COMMERCIAL: 0, HOME: 0, CAFE: 0, AS: 0 };
+      ITEMS.forEach(function (it) { if (counts[it.cat] !== undefined) counts[it.cat]++; });
+      var mapBtn = { 'f-all': '전체 현장 (' + counts.ALL + ')', 'f-com': '업소용 식당 (' + counts.COMMERCIAL + ')', 'f-home': '가정용·빌트인 (' + counts.HOME + ')', 'f-cafe': '카페·디저트 (' + counts.CAFE + ')', 'f-as': 'AS·발진기·배관 (' + counts.AS + ')' };
+      Object.keys(mapBtn).forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = mapBtn[id]; });
+
       var grid = document.getElementById('pf-grid');
+      var searchInput = document.getElementById('pf-search');
       var dlg = document.getElementById('pf-lightbox');
       var lbTitle = document.getElementById('lb-title');
       var lbImg = document.getElementById('lb-img');
@@ -313,17 +337,25 @@
       var currentList = ITEMS.slice();
       var currentIdx = 0;
 
+      var currentCat = 'ALL';
       function render(cat) {
-        currentList = (cat === 'ALL') ? ITEMS.slice() : ITEMS.filter(function (x) { return x.cat === cat; });
-        grid.innerHTML = currentList.map(function (item, idx) {
+        if (cat) currentCat = cat;
+        var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        currentList = ITEMS.filter(function (x) {
+          if (currentCat !== 'ALL' && x.cat !== currentCat) return false;
+          if (q && (x.title + ' ' + x.tag + ' ' + x.desc).toLowerCase().indexOf(q) < 0) return false;
+          return true;
+        });
+        grid.innerHTML = currentList.length ? currentList.map(function (item, idx) {
           return '<article class="pf-card" data-idx="' + idx + '">' +
             '<div class="pf-thumb"><img src="' + item.src + '" alt="' + item.title + '" loading="lazy"></div>' +
             '<span class="pf-tag ' + (item.cat === 'AS' ? 'as' : '') + '">' + item.tag + '</span>' +
             '<h3 class="pf-title">' + item.title + '</h3>' +
             '<p class="pf-desc">' + item.desc + '</p>' +
           '</article>';
-        }).join('');
+        }).join('') : '<p style="grid-column:1/-1;text-align:center;color:#64748b;padding:40px 0;">검색 조건에 맞는 설치 사례가 없습니다.</p>';
       }
+      if (searchInput) searchInput.addEventListener('input', function () { render(); });
 
       function showLightbox(idx) {
         if (!currentList.length) return;

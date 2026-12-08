@@ -887,6 +887,25 @@
       </div>
     </section>
 
+    <!-- SECTION 4-5: 전국 74건 실전 설치 · AS 현장 실적 쇼케이스 -->
+    <section id="field-portfolio-preview" aria-labelledby="pf-prev-title" style="padding:48px 0;background:#ffffff;border-top:1px solid #f1f5f9;">
+      <div class="wrap">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:22px;">
+          <div>
+            <span style="display:inline-block;font-size:0.78rem;font-weight:800;color:#ea1917;letter-spacing:0.04em;margin-bottom:6px;">100% REAL FIELD RECORDS</span>
+            <h2 id="pf-prev-title" style="margin:0;font-size:clamp(1.35rem,2.6vw,1.85rem);font-weight:900;color:#111111;letter-spacing:-0.03em;">
+              전국 <span style="color:#ea1917;">74건</span> 실전 설치 · AS 현장 실적
+            </h2>
+            <p style="margin:6px 0 0;font-size:0.9rem;color:#555555;">식당·카페·가정용 싱크볼 교체부터 업소용 대형 수조·AS 점검까지 실제 현장 사진 그대로 공개합니다.</p>
+          </div>
+          <a href="portfolio.html" style="display:inline-flex;align-items:center;gap:6px;padding:11px 18px;border-radius:10px;background:#111111;color:#ffffff;font-weight:800;font-size:0.88rem;text-decoration:none;white-space:nowrap;">
+            전체 74건 실적 모두 보기 →
+          </a>
+        </div>
+        <div id="home-portfolio-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;"></div>
+      </div>
+    </section>
+
     <!-- SECTION 5: 자주 묻는 질문 (깔끔한 라인 아코디언) -->
     <section class="faq" id="faq" aria-labelledby="faq-title">
       <div class="wrap faq-layout">
@@ -1145,6 +1164,22 @@
   <script src="https://developers.kakao.com/sdk/js/kakao.min.js" defer></script>
   <script>window.__DR119_KAKAO_KEY__ = '7bd6df98cca392108cc274863b638f09';</script>
   <script src="dr119-core.js"></script>
+  <script src="portfolio-cases.js"></script>
+  <script>
+    (function () {
+      var grid = document.getElementById('home-portfolio-grid');
+      if (!grid || !Array.isArray(window.DR119_PORTFOLIO_CASES)) return;
+      var top12 = window.DR119_PORTFOLIO_CASES.slice(0, 12);
+      grid.innerHTML = top12.map(function (c) {
+        return '<a href="portfolio.html" style="display:block;text-decoration:none;color:inherit;border-radius:12px;overflow:hidden;background:#ffffff;border:1px solid #f1f5f9;">' +
+          '<div style="aspect-ratio:4/3;background:#f8fafc;overflow:hidden;"><img src="' + c.image + '" alt="' + c.title.replace(/"/g, '') + '" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;"></div>' +
+          '<div style="padding:10px 12px;">' +
+            '<span style="display:inline-block;font-size:0.70rem;font-weight:800;color:#ea1917;margin-bottom:3px;">' + c.tag + '</span>' +
+            '<div style="font-size:0.88rem;font-weight:800;color:#111111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + c.title + '</div>' +
+          '</div></a>';
+      }).join('');
+    })();
+  </script>
   <script src="script.js?v=20261207"></script>
 </body>
 </html>
