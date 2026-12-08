@@ -179,7 +179,8 @@
         <h1>초음파세척기 실제 설치 · AS 현장 포트폴리오</h1>
         <p>
           말로만 하는 홍보가 아닌 실제 현장 기록입니다. 가정용 1볼·2볼 싱크볼 교체부터
-          업소용 카페 카운터 정밀 타공, 하부 초음파 발진기·진동자·디지털 제어기 점검·수리 현장까지 그대로 공개합니다.
+          업소용 식당·카페 카운터 정밀 타공, 하부 초음파 발진기·진동자·디지털 제어기 점검·수리 현장까지 그대로 공개합니다.<br>
+          <strong style="color:#111111;">※ ODM 제조 특성상 파트너사 보안 유지를 위해 전체 실적 중 설치 사진과 포트폴리오는 일부만 제한적으로 선별 정리하여 공개하고 있습니다.</strong>
         </p>
       </div>
     </section>
@@ -187,11 +188,11 @@
     <section class="wrap">
       <div class="filter-bar" role="tablist" aria-label="현장 분류 필터" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button type="button" class="filter-btn active" data-cat="ALL" id="f-all">전체 현장 (74)</button>
-          <button type="button" class="filter-btn" data-cat="COMMERCIAL" id="f-com">업소용 식당 (44)</button>
-          <button type="button" class="filter-btn" data-cat="HOME" id="f-home">가정용·빌트인 (16)</button>
-          <button type="button" class="filter-btn" data-cat="CAFE" id="f-cafe">카페·디저트 (10)</button>
-          <button type="button" class="filter-btn" data-cat="AS" id="f-as">AS·발진기·배관 (4)</button>
+          <button type="button" class="filter-btn active" data-cat="ALL" id="f-all">전체 현장</button>
+          <button type="button" class="filter-btn" data-cat="COMMERCIAL" id="f-com">업소용 식당</button>
+          <button type="button" class="filter-btn" data-cat="HOME" id="f-home">가정용·빌트인</button>
+          <button type="button" class="filter-btn" data-cat="CAFE" id="f-cafe">카페·디저트</button>
+          <button type="button" class="filter-btn" data-cat="AS" id="f-as">AS·발진기·배관</button>
         </div>
         <input type="search" id="pf-search" placeholder="업종·지역 검색 (예: 닭갈비, 카페, 국밥, 용인)" style="height:38px;padding:0 14px;border:1px solid #d1d5db;border-radius:999px;font-size:0.84rem;min-width:230px;font-family:inherit;">
       </div>
@@ -322,11 +323,6 @@
           src: c.image
         });
       });
-
-      var counts = { ALL: ITEMS.length, COMMERCIAL: 0, HOME: 0, CAFE: 0, AS: 0 };
-      ITEMS.forEach(function (it) { if (counts[it.cat] !== undefined) counts[it.cat]++; });
-      var mapBtn = { 'f-all': '전체 현장 (' + counts.ALL + ')', 'f-com': '업소용 식당 (' + counts.COMMERCIAL + ')', 'f-home': '가정용·빌트인 (' + counts.HOME + ')', 'f-cafe': '카페·디저트 (' + counts.CAFE + ')', 'f-as': 'AS·발진기·배관 (' + counts.AS + ')' };
-      Object.keys(mapBtn).forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = mapBtn[id]; });
 
       var grid = document.getElementById('pf-grid');
       var searchInput = document.getElementById('pf-search');
