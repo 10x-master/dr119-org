@@ -42,15 +42,33 @@
     <h1>영업 파트너 10초 코드 발급 · 매출 확인 가이드</h1>
     <p class="sub">한국어 음성 안내 포함 (49초 · 1080×1920 모바일 최적화 · 카톡 공유·유튜브 쇼츠 바로 사용 가능)</p>
 
+    <div class="actions" style="margin-bottom:18px;">
+      <a href="./dr119-partner-guide.mp4" download="dr119-partner-guide.mp4" class="btn red">⬇ MP4 동영상 바로 다운로드 (15.6MB)</a>
+      <a href="../partner-apply.html" id="btn-go-apply-top" class="btn dark">10초 만에 내 영업코드 발급하기 →</a>
+    </div>
+
     <div class="video-shell">
       <video src="./dr119-partner-guide.mp4" controls playsinline preload="metadata"></video>
     </div>
 
     <div class="actions">
-      <a href="../partner-apply.html" class="btn red">10초 만에 내 영업코드 발급하기 →</a>
+      <a href="../partner-apply.html" id="btn-go-apply" class="btn red">10초 만에 내 영업코드 발급하기 →</a>
       <a href="../partner-hub.html" class="btn dark">내 매출·후원 실적 확인 (파트너 허브)</a>
       <a href="./dr119-partner-guide.mp4" download="dr119-partner-guide.mp4" class="btn">MP4 동영상 다운로드</a>
     </div>
   </div>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var sp = params.get('sponsor') || params.get('agent_id') || '';
+      if (sp) {
+        var applyBtn = document.getElementById('btn-go-apply');
+        var applyBtnTop = document.getElementById('btn-go-apply-top');
+        var nextHref = '../partner-apply.html?sponsor=' + encodeURIComponent(sp.toUpperCase());
+        if (applyBtn) applyBtn.href = nextHref;
+        if (applyBtnTop) applyBtnTop.href = nextHref;
+      }
+    })();
+  </script>
 </body>
 </html>
