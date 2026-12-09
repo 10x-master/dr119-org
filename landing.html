@@ -550,17 +550,20 @@
       display: none;
     }
     @media (max-width: 768px) {
-      .lge-header-inner { flex-wrap: nowrap; gap: 8px; }
+      html, body { overflow-x: clip; max-width: 100%; }
+      .lge-header-inner { flex-wrap: nowrap; gap: 8px; padding: 0 12px; }
       .lge-brand-divider, .lge-brand-sub { display: none !important; }
+      .lge-brand-text { font-size: 1rem !important; white-space: nowrap; }
       .lge-nav-actions {
         display: flex;
         flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
+        align-items: center;
         gap: 6px;
-        -webkit-overflow-scrolling: touch;
+        min-width: 0;
+        flex-shrink: 1;
       }
-      .lge-nav-actions::-webkit-scrollbar { display: none; }
+      .lge-nav-actions .lge-nav-link { display: none !important; }
+      .lge-nav-actions a[href="#topsonic-consult"] { display: inline-flex !important; }
       .lge-nav-actions a, .lge-nav-actions button {
         white-space: nowrap !important;
         flex-shrink: 0;

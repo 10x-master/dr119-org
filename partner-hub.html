@@ -50,9 +50,16 @@
   </style>
   <style>
     @media (max-width: 640px) {
-      .nav-links { flex-wrap: nowrap; white-space: nowrap; }
-      .nav-links a { font-size: 0.78rem; padding: 6px 10px; white-space: nowrap; }
-      table th, table td { white-space: nowrap; font-size: 0.8rem; padding: 8px 10px; }
+      html, body { overflow-x: clip; max-width: 100%; }
+      .wrap { padding: 0 14px; }
+      .h-inner { height: auto !important; padding: 10px 0 !important; gap: 6px !important; flex-direction: column; align-items: flex-start !important; }
+      .brand { font-size: 0.94rem; white-space: nowrap; flex-shrink: 0; }
+      .nav-links {
+        display: flex; flex-wrap: wrap; gap: 6px 12px; width: 100%;
+      }
+      .nav-links a { font-size: 0.78rem; padding: 3px 0; white-space: nowrap; margin-left: 0 !important; }
+      table { display: block; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      table th, table td { white-space: nowrap; font-size: 0.78rem; padding: 8px 8px; }
       .kpi-grid { margin-top: 16px !important; }
     }
   </style>
