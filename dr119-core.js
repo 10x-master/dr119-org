@@ -525,12 +525,50 @@
     return typeof fetch === 'function';
   }
 
+  var SB_AUTH_SESSION_KEY = 'dr119_sb_auth_session';
+
+  function getSbAuthSession() {
+    try {
+      var raw = (typeof sessionStorage !== 'undefined') ? sessionStorage.getItem(SB_AUTH_SESSION_KEY) : null;
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !parsed.access_token) return null;
+      if (parsed.expires_at && Date.now() > Number(parsed.expires_at) * 1000) return null;
+      return parsed;
+    } catch (e) { return null; }
+  }
+
+  function setSbAuthSession(data) {
+    try {
+      if (typeof sessionStorage === 'undefined') return;
+      if (!data || !data.access_token) {
+        sessionStorage.removeItem(SB_AUTH_SESSION_KEY);
+        return;
+      }
+      var sess = {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token || '',
+        expires_at: data.expires_at || (Math.floor(Date.now() / 1000) + Number(data.expires_in || 3600)),
+        email: (data.user && data.user.email) ? data.user.email : (data.email || '')
+      };
+      sessionStorage.setItem(SB_AUTH_SESSION_KEY, JSON.stringify(sess));
+    } catch (e) {}
+  }
+
+  function clearSbAuthSession() {
+    try {
+      if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(SB_AUTH_SESSION_KEY);
+    } catch (e) {}
+  }
+
   function sbFetch(path, options) {
     var opts = options || {};
     var cleanPath = String(path || '').replace(/^\/?(?:rest\/v1\/)?/i, '');
+    var authSess = getSbAuthSession();
+    var bearerToken = (authSess && authSess.access_token) ? authSess.access_token : SUPABASE_ANON_KEY;
     var headers = Object.assign({
       apikey: SUPABASE_ANON_KEY,
-      Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+      Authorization: 'Bearer ' + bearerToken,
       'Content-Type': 'application/json'
     }, opts.headers || {});
     var reqBody = opts.body !== undefined
@@ -554,6 +592,71 @@
   }
 
   var api = {
+    // --- Supabase Auth 관리자 실서버 JWT 인증 ---
+    getAdminSession: function () {
+      return getSbAuthSession();
+    },
+
+    signInAdmin: function (email, password) {
+      var cleanEmail = String(email || '').trim();
+      var cleanPw = String(password || '');
+      if (!cleanEmail || !cleanPw) {
+        return Promise.reject(new Error('관리자 이메일과 비밀번호를 모두 입력해 주세요.'));
+      }
+      return fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email: cleanEmail, password: cleanPw })
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (!res.ok || !data.access_token) {
+            throw new Error(data.error_description || data.msg || data.message || '이메일 또는 비밀번호가 일치하지 않습니다.');
+          }
+          setSbAuthSession(data);
+          return getSbAuthSession();
+        });
+      });
+    },
+
+    refreshAdminSession: function () {
+      var sess = getSbAuthSession();
+      if (!sess || !sess.refresh_token) return Promise.resolve(sess);
+      var remain = Number(sess.expires_at || 0) - Math.floor(Date.now() / 1000);
+      if (remain > 300) return Promise.resolve(sess);
+      return fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ refresh_token: sess.refresh_token })
+      }).then(function (res) {
+        if (!res.ok) return sess;
+        return res.json().then(function (data) {
+          if (data && data.access_token) setSbAuthSession(data);
+          return getSbAuthSession();
+        });
+      }).catch(function () { return sess; });
+    },
+
+    signOutAdmin: function () {
+      var sess = getSbAuthSession();
+      clearSbAuthSession();
+      if (sess && sess.access_token && typeof fetch === 'function') {
+        return fetch(SUPABASE_URL + '/auth/v1/logout', {
+          method: 'POST',
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: 'Bearer ' + sess.access_token
+          }
+        }).catch(function () {});
+      }
+      return Promise.resolve();
+    },
+
     // --- 주문 ---
     submitOrder: function (payload) {
       if (useRemoteDB()) {
@@ -1765,6 +1868,22 @@
         return String(l.agent_code || '').toUpperCase() === clean;
       }) || null;
       if (useRemoteDB()) {
+        // RLS 잠금 이후에도 공개 미니홈피가 안전하게 동작하도록 공개 전용 RPC 우선 조회
+        if (!getSbAuthSession()) {
+          return sbFetch('/rest/v1/rpc/get_public_partner_profile', {
+            method: 'POST',
+            body: { p_code: clean }
+          }).then(function (rows) {
+            var row = Array.isArray(rows) ? rows[0] : rows;
+            if (row && row.agent_code) return hydratePartnerCrm(row);
+            return local;
+          }).catch(function () {
+            return sbFetch('/rest/v1/partner_leads?agent_code=eq.' + encodeURIComponent(clean) + '&select=*&limit=1').then(function (rows) {
+              if (Array.isArray(rows) && rows[0]) return hydratePartnerCrm(rows[0]);
+              return local;
+            }).catch(function () { return local; });
+          });
+        }
         return sbFetch('/rest/v1/partner_leads?agent_code=eq.' + encodeURIComponent(clean) + '&select=*&limit=1').then(function (rows) {
           if (Array.isArray(rows) && rows[0]) return hydratePartnerCrm(rows[0]);
           return local;

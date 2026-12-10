@@ -1211,21 +1211,28 @@
   var adminMain = $('#admin-main');
   var lockBtn = $('#btn-admin-lock');
   var authForm = $('#admin-auth-form');
+  var emailInput = $('#admin-email');
   var pwInput = $('#admin-pw');
   var pwToggleBtn = $('#btn-toggle-pw');
   var authErr = $('#admin-auth-error');
+  var unlockBtn = $('#btn-admin-unlock');
 
   function setAuthView(ok) {
     unlocked = !!ok;
     if (authGate) authGate.hidden = unlocked;
     if (adminNav) adminNav.hidden = !unlocked;
     if (adminMain) adminMain.hidden = !unlocked;
-    if (lockBtn) lockBtn.hidden = !unlocked;
+    if (lockBtn) {
+      lockBtn.hidden = !unlocked;
+      var sbSess = (D.api && D.api.getAdminSession) ? D.api.getAdminSession() : null;
+      lockBtn.textContent = (sbSess && sbSess.email) ? ('로그아웃 (' + sbSess.email + ')') : '관리자 잠금';
+    }
   }
 
   function refresh() {
     if (!unlocked) return Promise.resolve();
-    return loadAll().then(renderAll);
+    var p = (D.api && D.api.refreshAdminSession) ? D.api.refreshAdminSession() : Promise.resolve();
+    return p.then(loadAll).then(renderAll);
   }
 
   function safeRefresh() {
@@ -1248,6 +1255,7 @@
 
   function lockAdmin() {
     try { sessionStorage.removeItem(D.ADMIN_SESSION_KEY); } catch (e) {}
+    if (D.api && D.api.signOutAdmin) D.api.signOutAdmin();
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
     if (dlg && (dlg.open || dlg.hasAttribute('open'))) dlg.close();
     state.orders = [];
@@ -1278,14 +1286,34 @@
   if (authForm && pwInput) {
     authForm.addEventListener('submit', function (e) {
       e.preventDefault();
+      var email = emailInput ? (emailInput.value || '').trim() : '';
       var val = pwInput.value || '';
+      if (authErr) authErr.textContent = '';
+
+      // 1) 이메일 입력 시 Supabase Auth 실서버 JWT 로그인 (RLS 잠금 후 필수)
+      if (email && D.api && typeof D.api.signInAdmin === 'function') {
+        if (unlockBtn) { unlockBtn.disabled = true; unlockBtn.textContent = '보안 인증 중...'; }
+        D.api.signInAdmin(email, val).then(function () {
+          try { sessionStorage.setItem(D.ADMIN_SESSION_KEY, D.ADMIN_AUTH_HASH); } catch (err) {}
+          pwInput.value = '';
+          unlockAndBoot();
+        }).catch(function (err) {
+          if (authErr) authErr.textContent = '인증 실패: ' + (err && err.message ? err.message : '이메일 또는 비밀번호를 확인해 주세요.');
+          pwInput.focus();
+          pwInput.select();
+        }).finally(function () {
+          if (unlockBtn) { unlockBtn.disabled = false; unlockBtn.textContent = '관리자 보안 로그인'; }
+        });
+        return;
+      }
+
+      // 2) 이메일 미입력 시 기존 로컬 호환 잠금 해제 (RLS 적용 전 전환기용)
       if (D.verifyAdminPassword(val)) {
         try { sessionStorage.setItem(D.ADMIN_SESSION_KEY, D.ADMIN_AUTH_HASH); } catch (err) {}
         pwInput.value = '';
-        if (authErr) authErr.textContent = '';
         unlockAndBoot();
       } else {
-        if (authErr) authErr.textContent = '비밀번호가 일치하지 않습니다. 다시 확인해 주세요.';
+        if (authErr) authErr.textContent = '관리자 이메일과 비밀번호를 정확히 입력해 주세요.';
         pwInput.focus();
         pwInput.select();
       }
@@ -1294,7 +1322,7 @@
   if (lockBtn) {
     lockBtn.addEventListener('click', function () {
       lockAdmin();
-      toast('본사 관리자 모드가 잠금 처리되었습니다.');
+      toast('본사 관리자 모드가 로그아웃(잠금) 처리되었습니다.');
     });
   }
 
@@ -1306,9 +1334,10 @@
     if (unlocked && !document.hidden) safeRefresh();
   });
 
+  var savedSbSess = (D.api && D.api.getAdminSession) ? D.api.getAdminSession() : null;
   var savedAuth = null;
   try { savedAuth = sessionStorage.getItem(D.ADMIN_SESSION_KEY); } catch (e) {}
-  if (D.verifyAdminToken(savedAuth)) {
+  if (savedSbSess || D.verifyAdminToken(savedAuth)) {
     unlockAndBoot();
   } else {
     setAuthView(false);
