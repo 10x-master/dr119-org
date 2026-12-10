@@ -527,15 +527,19 @@
 
   function sbFetch(path, options) {
     var opts = options || {};
+    var cleanPath = String(path || '').replace(/^\/?(?:rest\/v1\/)?/i, '');
     var headers = Object.assign({
       apikey: SUPABASE_ANON_KEY,
       Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
       'Content-Type': 'application/json'
     }, opts.headers || {});
-    return fetch(SUPABASE_URL + '/rest/v1/' + path, {
+    var reqBody = opts.body !== undefined
+      ? (typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body))
+      : undefined;
+    return fetch(SUPABASE_URL + '/rest/v1/' + cleanPath, {
       method: opts.method || 'GET',
       headers: headers,
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+      body: reqBody
     }).then(function (res) {
       if (!res.ok) {
         return res.text().then(function (txt) {
@@ -1657,7 +1661,11 @@
         bank_account: String(lead.bank_account || '').trim(),
         bank_holder: String(lead.bank_holder || '').trim(),
         expires_at: lead.expires_at || defaultExp,
-        admin_memo: String(lead.admin_memo || '').trim()
+        admin_memo: String(lead.admin_memo || '').trim(),
+        shop_title: String(lead.shop_title || '').trim(),
+        shop_intro: String(lead.shop_intro || '').trim(),
+        shop_phone: String(lead.shop_phone || '').trim(),
+        shop_kakao: String(lead.shop_kakao || '').trim()
       };
       var baseMemo = stripCrmTag(lead.memo || '');
       var rec = {
@@ -1710,9 +1718,13 @@
         bank_account: String(merged.bank_account || '').trim(),
         bank_holder: String(merged.bank_holder || '').trim(),
         expires_at: merged.expires_at || null,
-        admin_memo: String(merged.admin_memo || '').trim()
+        admin_memo: String(merged.admin_memo || '').trim(),
+        shop_title: String(merged.shop_title || '').trim(),
+        shop_intro: String(merged.shop_intro || '').trim(),
+        shop_phone: String(merged.shop_phone || '').trim(),
+        shop_kakao: String(merged.shop_kakao || '').trim()
       };
-      // 안전한 실서버 코어 컬럼만 PATCH + CRM 메타는 memo에 무손실 동기화
+      // 안전한 실서버 코어 컬럼만 PATCH + CRM/미니홈피 메타는 memo에 무손실 동기화
       var safePatch = {};
       var coreCols = ['sponsor_code', 'role', 'role_label', 'name', 'phone', 'region', 'training_status', 'card_requested', 'card_request_type', 'card_request_label', 'card_request_status', 'card_requested_at'];
       coreCols.forEach(function (k) {
@@ -1721,7 +1733,9 @@
       if (Object.prototype.hasOwnProperty.call(patch, 'memo') || Object.prototype.hasOwnProperty.call(patch, 'member_status') ||
           Object.prototype.hasOwnProperty.call(patch, 'member_grade') || Object.prototype.hasOwnProperty.call(patch, 'bank_name') ||
           Object.prototype.hasOwnProperty.call(patch, 'bank_account') || Object.prototype.hasOwnProperty.call(patch, 'bank_holder') ||
-          Object.prototype.hasOwnProperty.call(patch, 'expires_at') || Object.prototype.hasOwnProperty.call(patch, 'admin_memo')) {
+          Object.prototype.hasOwnProperty.call(patch, 'expires_at') || Object.prototype.hasOwnProperty.call(patch, 'admin_memo') ||
+          Object.prototype.hasOwnProperty.call(patch, 'shop_title') || Object.prototype.hasOwnProperty.call(patch, 'shop_intro') ||
+          Object.prototype.hasOwnProperty.call(patch, 'shop_phone') || Object.prototype.hasOwnProperty.call(patch, 'shop_kakao')) {
         safePatch.memo = packCrmTag(stripCrmTag(Object.prototype.hasOwnProperty.call(patch, 'memo') ? patch.memo : (existing.memo || '')), crmPack);
       }
       var updatedLocal = hydratePartnerCrm(Object.assign({}, existing, safePatch, crmPack));
@@ -1731,7 +1745,9 @@
       write('dr119_partner_leads', leads);
 
       if (useRemoteDB()) {
-        return sbFetch('/rest/v1/partner_leads?id=eq.' + encodeURIComponent(id), {
+        var filterKey = (existing && existing.id) ? ('id=eq.' + encodeURIComponent(existing.id))
+          : (/^LEAD-/i.test(String(id)) ? ('id=eq.' + encodeURIComponent(id)) : ('agent_code=eq.' + encodeURIComponent(String(id).toUpperCase())));
+        return sbFetch('/rest/v1/partner_leads?' + filterKey, {
           method: 'PATCH',
           headers: { Prefer: 'return=representation' },
           body: JSON.stringify(safePatch)
@@ -1740,6 +1756,60 @@
         }).catch(function () { return updatedLocal; });
       }
       return Promise.resolve(updatedLocal);
+    },
+
+    getPartnerByCode: function (agentCode) {
+      var clean = sanitizeAgentId(agentCode);
+      if (!clean) return Promise.resolve(null);
+      var local = read('dr119_partner_leads', []).map(hydratePartnerCrm).find(function (l) {
+        return String(l.agent_code || '').toUpperCase() === clean;
+      }) || null;
+      if (useRemoteDB()) {
+        return sbFetch('/rest/v1/partner_leads?agent_code=eq.' + encodeURIComponent(clean) + '&select=*&limit=1').then(function (rows) {
+          if (Array.isArray(rows) && rows[0]) return hydratePartnerCrm(rows[0]);
+          return local;
+        }).catch(function () { return local; });
+      }
+      return Promise.resolve(local);
+    },
+
+    getPartnerCatalog: function (agentCode) {
+      var clean = sanitizeAgentId(agentCode);
+      if (!clean) return Promise.resolve([]);
+      var prefix = 'PP-' + clean + '-';
+      return api.getProducts().then(function (all) {
+        return (all || []).filter(function (p) {
+          if (!p) return false;
+          var cat = String(p.category || '');
+          if (cat !== 'PARTNER_PRODUCT' && cat !== 'REPAIR_PART') return false;
+          return String(p.id || '').toUpperCase().indexOf(prefix) === 0 ||
+                 String(p.vendor_name || '').toUpperCase().indexOf(clean) >= 0;
+        });
+      });
+    },
+
+    savePartnerItem: function (agentCode, partnerName, item) {
+      var clean = sanitizeAgentId(agentCode);
+      if (!clean) return Promise.reject(new Error('파트너 코드가 필요합니다.'));
+      if (!item || !String(item.name || '').trim()) return Promise.reject(new Error('상품/부품명을 입력해 주세요.'));
+      var priceNum = Number(String(item.price || 0).replace(/[^0-9]/g, ''));
+      if (!priceNum || priceNum <= 0) return Promise.reject(new Error('판매 가격(숫자)을 입력해 주세요.'));
+      var cat = (item.category === 'REPAIR_PART') ? 'REPAIR_PART' : 'PARTNER_PRODUCT';
+      var itemId = item.id || ('PP-' + clean + '-' + Date.now().toString(36).toUpperCase());
+      return api.saveProduct({
+        id: itemId,
+        vendor_name: clean + ' · ' + String(partnerName || '파트너').trim(),
+        name: String(item.name).trim(),
+        category: cat,
+        price: priceNum,
+        supply_price: Number(item.supply_price) || 0,
+        partner_share_pct: Number(item.partner_share_pct) || 0,
+        specs: String(item.specs || '').trim(),
+        description: String(item.description || '').trim(),
+        image_url: String(item.image_url || '').trim() || 'icons/dr119-mascot-icon.png',
+        status: item.status || 'ACTIVE',
+        created_at: item.created_at || new Date().toISOString()
+      });
     },
 
     listPartnerCommunity: function () {
@@ -2079,6 +2149,10 @@
     rec.bank_holder = rec.bank_holder || parsed.bank_holder || '';
     rec.expires_at = rec.expires_at || parsed.expires_at || defaultExp;
     rec.admin_memo = rec.admin_memo || parsed.admin_memo || '';
+    rec.shop_title = rec.shop_title || parsed.shop_title || '';
+    rec.shop_intro = rec.shop_intro || parsed.shop_intro || '';
+    rec.shop_phone = rec.shop_phone || parsed.shop_phone || '';
+    rec.shop_kakao = rec.shop_kakao || parsed.shop_kakao || '';
     rec.plain_memo = stripCrmTag(rec.memo || '');
     return rec;
   }

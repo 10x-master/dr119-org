@@ -72,6 +72,7 @@
         <span>초음파닥터<strong>119</strong> 파트너 허브</span>
       </a>
       <div class="nav-links">
+        <a href="#my-page-sec" style="color:#111111;font-weight:800;">내 홈페이지·제품/부품 관리</a>
         <a href="shorts/partner-guide.html" style="color:#ea1917;font-weight:800;">▶ 1분 가이드 영상</a>
         <a href="partner-apply.html">내 QR·명함·스티커</a>
         <a href="index.html">수리 접수처</a>
@@ -119,6 +120,87 @@
           </thead>
           <tbody id="hub-downline-tbody"></tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- 1-B. 소개자 전용 미니홈피 · 자체 판매 제품 · 수리용 부품 관리 (실서버 Supabase 연동) -->
+    <section class="sec" id="my-page-sec">
+      <h1>내 전용 홈페이지 · 판매 제품 · 수리 부품 관리</h1>
+      <p class="sub">QR 코드를 스캔하면 바로 열리는 나만의 홈페이지입니다. 본인 판매 제품과 수리용 부품을 직접 올려 판매·홍보할 수 있습니다.</p>
+
+      <div style="margin:0 0 24px;font-size:0.92rem;line-height:1.9;">
+        <div><strong>내 홈페이지 주소:</strong> <a id="my-shop-url-link" href="p.html" target="_blank" rel="noopener" style="color:#ea1917;font-weight:800;text-decoration:underline;word-break:break-all;">코드를 먼저 조회하거나 가입해 주세요</a></div>
+        <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:14px;">
+          <a id="btn-open-my-shop" href="p.html" target="_blank" rel="noopener" style="font-weight:800;text-decoration:underline;color:#111111;">내 홈페이지 새 탭에서 보기 →</a>
+          <button type="button" id="btn-copy-my-shop" style="background:#ffffff;border:none;padding:0;font-family:inherit;font-size:0.9rem;font-weight:800;color:#ea1917;text-decoration:underline;cursor:pointer;">내 홈페이지 주소 복사</button>
+          <a id="btn-open-cafe-promo" href="promo/naver-cafe.html" target="_blank" rel="noopener" style="font-weight:800;text-decoration:underline;color:#111111;">내 코드 적용 네이버 카페 홍보글 열기 →</a>
+        </div>
+      </div>
+
+      <div class="comm-grid">
+        <!-- 좌측: 내 홈페이지 기본 정보 설정 -->
+        <form id="shop-profile-form" style="padding-top:4px;">
+          <h2>1) 내 홈페이지 기본 정보</h2>
+          <div class="field">
+            <label for="sp-title">홈페이지 제목 (상호 / 브랜드명)</label>
+            <input type="text" id="sp-title" placeholder="예: 김철수 파트너 초음파·주방 전문관">
+          </div>
+          <div class="field">
+            <label for="sp-phone">담당자 직통 전화 / 문자</label>
+            <input type="tel" id="sp-phone" placeholder="예: 010-1234-5678">
+          </div>
+          <div class="field">
+            <label for="sp-kakao">카카오톡 오픈채팅 / 채널 주소 (선택)</label>
+            <input type="url" id="sp-kakao" placeholder="예: https://open.kakao.com/o/...">
+          </div>
+          <div class="field">
+            <label for="sp-intro">소개글 · 인사말</label>
+            <textarea id="sp-intro" rows="4" placeholder="고객에게 보여줄 본인 소개, 취급 제품, 수리·부품 안내 문구를 입력하세요."></textarea>
+          </div>
+          <button type="submit" class="btn-red" id="btn-save-shop-profile">홈페이지 정보 저장</button>
+          <p id="shop-profile-msg" style="font-size:0.84rem;font-weight:700;margin-top:8px;" aria-live="polite"></p>
+        </form>
+
+        <!-- 우측: 자체 판매 제품 / 수리용 부품 등록 -->
+        <div>
+          <form id="shop-item-form" style="padding-top:4px;margin-bottom:28px;">
+            <h2>2) 내 판매 제품 · 수리용 부품 올리기</h2>
+            <div class="field">
+              <label for="si-category">품목 구분 *</label>
+              <select id="si-category">
+                <option value="PARTNER_PRODUCT">자체 판매 제품 (내가 직접 판매·소개하는 제품)</option>
+                <option value="REPAIR_PART">수리용 부품 (진동자·발진기·히터·PCB·밸브·소모품 등)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="si-name">제품명 / 부품명 *</label>
+              <input type="text" id="si-name" placeholder="예: 업소용 초음파 진동자 28kHz 정품 / 친환경 세제 20L" required>
+            </div>
+            <div class="field">
+              <label for="si-price">판매 가격 (원) *</label>
+              <input type="number" id="si-price" min="100" step="100" placeholder="예: 85000" required>
+            </div>
+            <div class="field">
+              <label for="si-specs">규격 / 호환 모델 (선택)</label>
+              <input type="text" id="si-specs" placeholder="예: 28kHz 60W / 700~1200mm 전 기종 호환">
+            </div>
+            <div class="field">
+              <label for="si-image">사진 이미지 주소 URL (선택 · 비우면 기본 로고)</label>
+              <input type="url" id="si-image" placeholder="예: https://www.dr119.org/images/dr119-limited-model.jpg">
+            </div>
+            <div class="field">
+              <label for="si-desc">상세 설명</label>
+              <textarea id="si-desc" rows="3" placeholder="제품 특징, 배송·설치 조건, 부품 교체 안내 등을 입력하세요."></textarea>
+            </div>
+            <button type="submit" class="btn-red" id="btn-save-shop-item">내 홈페이지에 제품/부품 등록</button>
+            <p id="shop-item-msg" style="font-size:0.84rem;font-weight:700;margin-top:8px;" aria-live="polite"></p>
+          </form>
+
+          <h2>등록된 내 제품 · 수리 부품 목록</h2>
+          <div id="shop-item-list">
+            <p style="color:#64748b;font-size:0.86rem;">파트너 코드를 조회하면 등록 목록이 표시됩니다.</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -275,8 +357,137 @@
         });
       });
 
-      document.getElementById('btn-hub-load').addEventListener('click', loadDashboard);
+      var currentLeadObj = null;
+
+      function loadShopManager() {
+        var code = D.sanitizeAgentId(codeInput.value) || '';
+        var urlLink = document.getElementById('my-shop-url-link');
+        var openBtn = document.getElementById('btn-open-my-shop');
+        var cafeBtn = document.getElementById('btn-open-cafe-promo');
+        var listEl = document.getElementById('shop-item-list');
+
+        if (!code) {
+          urlLink.textContent = '상단에서 파트너 코드를 입력하고 [조회]를 눌러주세요.';
+          urlLink.href = 'p.html';
+          openBtn.href = 'p.html';
+          cafeBtn.href = 'promo/naver-cafe.html';
+          listEl.innerHTML = '<p style="color:#64748b;font-size:0.86rem;">파트너 코드를 먼저 조회해 주세요.</p>';
+          return;
+        }
+
+        var shopUrl = 'https://www.dr119.org/p.html?code=' + encodeURIComponent(code);
+        var cafeUrl = 'https://www.dr119.org/promo/naver-cafe.html?agent_id=' + encodeURIComponent(code);
+        urlLink.textContent = shopUrl;
+        urlLink.href = shopUrl;
+        openBtn.href = shopUrl;
+        cafeBtn.href = cafeUrl;
+
+        if (D.api.getPartnerByCode) {
+          D.api.getPartnerByCode(code).then(function (p) {
+            currentLeadObj = p;
+            if (p) {
+              document.getElementById('sp-title').value = p.shop_title || '';
+              document.getElementById('sp-phone').value = p.shop_phone || (p.phone && p.phone !== '관리자 추후 등록' ? p.phone : '');
+              document.getElementById('sp-kakao').value = p.shop_kakao || '';
+              document.getElementById('sp-intro').value = p.shop_intro || '';
+            }
+          });
+        }
+
+        if (D.api.getPartnerCatalog) {
+          D.api.getPartnerCatalog(code).then(function (items) {
+            items = Array.isArray(items) ? items : [];
+            if (!items.length) {
+              listEl.innerHTML = '<p style="color:#64748b;font-size:0.86rem;">아직 등록된 제품·수리 부품이 없습니다. 위 폼에서 첫 품목을 올려보세요.</p>';
+              return;
+            }
+            listEl.innerHTML = items.map(function (it) {
+              var badge = it.category === 'REPAIR_PART' ? '수리용 부품' : '자체 판매 제품';
+              return '<article class="post-item" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">' +
+                '<div>' +
+                  '<div style="font-size:0.78rem;font-weight:800;color:' + (it.category === 'REPAIR_PART' ? '#0f766e' : '#ea1917') + ';">' + badge + '</div>' +
+                  '<div style="font-weight:900;font-size:0.95rem;">' + D.escapeHTML(it.name) + ' · ' + D.formatKRW(it.price) + '</div>' +
+                  (it.specs ? '<div style="font-size:0.8rem;color:#666;">규격: ' + D.escapeHTML(it.specs) + '</div>' : '') +
+                  (it.description ? '<div style="font-size:0.82rem;color:#333;margin-top:4px;">' + D.escapeHTML(it.description) + '</div>' : '') +
+                '</div>' +
+                '<button type="button" class="btn-del-shop-item" data-id="' + D.escapeHTML(it.id) + '" style="background:#ffffff;border:none;color:#ea1917;font-size:0.82rem;font-weight:800;text-decoration:underline;cursor:pointer;white-space:nowrap;">삭제</button>' +
+              '</article>';
+            }).join('');
+
+            listEl.querySelectorAll('.btn-del-shop-item').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var delId = btn.getAttribute('data-id');
+                if (!delId || !confirm('이 제품/부품을 내 홈페이지에서 삭제할까요?')) return;
+                D.api.deleteProduct(delId).then(function () { loadShopManager(); });
+              });
+            });
+          });
+        }
+      }
+
+      document.getElementById('btn-copy-my-shop').addEventListener('click', function () {
+        var code = D.sanitizeAgentId(codeInput.value) || '';
+        if (!code) { alert('먼저 상단에서 파트너 코드를 입력하고 [조회]를 눌러주세요.'); return; }
+        var shopUrl = 'https://www.dr119.org/p.html?code=' + encodeURIComponent(code);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shopUrl).then(function () { alert('내 홈페이지 주소가 복사되었습니다:\n' + shopUrl); });
+        } else {
+          prompt('아래 주소를 복사해 주세요:', shopUrl);
+        }
+      });
+
+      document.getElementById('shop-profile-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var code = D.sanitizeAgentId(codeInput.value) || '';
+        var msg = document.getElementById('shop-profile-msg');
+        if (!code) { msg.style.color = '#ea1917'; msg.textContent = '먼저 상단에서 파트너 코드를 조회해 주세요.'; return; }
+        var targetId = (currentLeadObj && currentLeadObj.id) ? currentLeadObj.id : code;
+        var patch = {
+          shop_title: document.getElementById('sp-title').value.trim(),
+          shop_phone: document.getElementById('sp-phone').value.trim(),
+          shop_kakao: document.getElementById('sp-kakao').value.trim(),
+          shop_intro: document.getElementById('sp-intro').value.trim()
+        };
+        D.api.updatePartnerLead(targetId, patch).then(function () {
+          msg.style.color = '#0f766e';
+          msg.textContent = '✓ 홈페이지 정보가 실서버에 저장되었습니다. 내 홈페이지에서 바로 확인하실 수 있습니다.';
+        }).catch(function (err) {
+          msg.style.color = '#ea1917';
+          msg.textContent = '저장 실패: ' + (err && err.message ? err.message : '다시 시도해 주세요.');
+        });
+      });
+
+      document.getElementById('shop-item-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var code = D.sanitizeAgentId(codeInput.value) || '';
+        var msg = document.getElementById('shop-item-msg');
+        if (!code) { msg.style.color = '#ea1917'; msg.textContent = '먼저 상단에서 파트너 코드를 조회해 주세요.'; return; }
+        var pName = (currentLeadObj && currentLeadObj.name) ? currentLeadObj.name : (authorInput.value.trim() || code);
+        var item = {
+          category: document.getElementById('si-category').value,
+          name: document.getElementById('si-name').value.trim(),
+          price: document.getElementById('si-price').value,
+          specs: document.getElementById('si-specs').value.trim(),
+          image_url: document.getElementById('si-image').value.trim(),
+          description: document.getElementById('si-desc').value.trim()
+        };
+        D.api.savePartnerItem(code, pName, item).then(function () {
+          msg.style.color = '#0f766e';
+          msg.textContent = '✓ 제품/부품이 실서버에 등록되어 내 홈페이지에 즉시 노출됩니다.';
+          document.getElementById('shop-item-form').reset();
+          loadShopManager();
+        }).catch(function (err) {
+          msg.style.color = '#ea1917';
+          msg.textContent = '등록 실패: ' + (err && err.message ? err.message : '다시 시도해 주세요.');
+        });
+      });
+
+      document.getElementById('btn-hub-load').addEventListener('click', function () {
+        loadDashboard();
+        loadShopManager();
+      });
       loadDashboard();
+      loadShopManager();
       renderCommunity();
     })();
   </script>
