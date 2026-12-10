@@ -657,6 +657,28 @@
       return Promise.resolve();
     },
 
+    requestAdminPasswordReset: function (email) {
+      var cleanEmail = String(email || '').trim();
+      if (!cleanEmail || cleanEmail.indexOf('@') < 1) {
+        return Promise.reject(new Error('비밀번호 재설정 링크를 받을 관리자 이메일을 입력해 주세요.'));
+      }
+      return fetch(SUPABASE_URL + '/auth/v1/recover', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email: cleanEmail })
+      }).then(function (res) {
+        if (!res.ok) {
+          return res.json().catch(function () { return {}; }).then(function (d) {
+            throw new Error(d.msg || d.message || '재설정 메일 발송에 실패했습니다.');
+          });
+        }
+        return { ok: true, email: cleanEmail };
+      });
+    },
+
     // --- 주문 ---
     submitOrder: function (payload) {
       if (useRemoteDB()) {

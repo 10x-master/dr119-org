@@ -1394,6 +1394,34 @@
       }
     });
   }
+  var recoverBtn = $('#btn-admin-recover');
+  if (recoverBtn) {
+    recoverBtn.addEventListener('click', function () {
+      var em = emailInput ? (emailInput.value || '').trim() : '';
+      if (!em) {
+        if (authErr) authErr.textContent = '먼저 위 관리자 이메일 칸에 등록된 이메일 주소를 입력한 뒤 눌러주세요.';
+        if (emailInput) emailInput.focus();
+        return;
+      }
+      recoverBtn.disabled = true;
+      recoverBtn.textContent = '메일 발송 중...';
+      D.api.requestAdminPasswordReset(em).then(function () {
+        if (authErr) {
+          authErr.style.color = '#0f766e';
+          authErr.textContent = '✓ ' + em + ' 주소로 비밀번호 재설정 링크를 발송했습니다. 메일함을 확인해 주세요.';
+        }
+      }).catch(function (err) {
+        if (authErr) {
+          authErr.style.color = '';
+          authErr.textContent = '발송 실패: ' + (err && err.message ? err.message : '이메일을 확인해 주세요.');
+        }
+      }).finally(function () {
+        recoverBtn.disabled = false;
+        recoverBtn.textContent = '비밀번호 재설정 메일 받기';
+      });
+    });
+  }
+
   if (lockBtn) {
     lockBtn.addEventListener('click', function () {
       lockAdmin();

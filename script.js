@@ -1120,7 +1120,7 @@
     var tabs = showcase.querySelectorAll('.hero-slide-tab');
     var panels = showcase.querySelectorAll('.hero-slide-panel');
     var statusEl = document.getElementById('hero-slide-status');
-    var order = ['topsonic', 'forple'];
+    var order = ['topsonic', 'forple', 'business'];
     var currentIdx = 0;
     var timer = null;
     var userLocked = false;
