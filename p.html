@@ -552,8 +552,18 @@
           : Promise.resolve(payload);
 
         req.then(function () {
+          // 담당 영업 파트너에게 실시간 문자(LMS) 알림 발송
+          var partnerTel = (partnerObj && (partnerObj.shop_phone || partnerObj.phone)) ? String(partnerObj.shop_phone || partnerObj.phone).replace(/[^0-9]/g, '') : '';
+          if (partnerTel.length >= 10 && D && D.api && typeof D.api.sendNotification === 'function') {
+            D.api.sendNotification({
+              to: partnerTel,
+              subject: '[초음파닥터119 내 홈페이지 문의]',
+              event_type: 'PARTNER_SHOP_INQUIRY',
+              text: '[초음파닥터119 내 홈페이지 새 문의]\n• 품목: ' + item + '\n• 고객: ' + name + ' (' + phone + ')\n• 내용: ' + (memo || '상담 요청') + '\n지금 바로 연락해 보세요!'
+            }).catch(function () {});
+          }
           msg.className = 'msg-ok';
-          msg.textContent = '✓ 문의가 정상 접수되었습니다. 담당 파트너(' + (code || '본사') + ')가 확인 후 연락드리겠습니다.';
+          msg.textContent = '✓ 문의가 정상 접수되었습니다. 담당 파트너(' + (code || '본사') + ')에게 알림이 전송되어 신속히 연락드리겠습니다.';
           document.getElementById('p-inq-form').reset();
         }).catch(function (err) {
           msg.className = 'msg-err';

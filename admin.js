@@ -62,7 +62,7 @@
       state.pageViews = r[12] || [];
     });
   }
-  function renderAll() { renderOrders(); renderBilling(); renderPartnerBilling(); renderMargins(); renderContracts(); renderPartners(); renderNetwork(); renderPartnerMgmt(); renderAnalytics(); renderAuctionsAdmin(); renderProducts(); renderAffiliateSales(); }
+  function renderAll() { renderOrders(); renderBilling(); renderPartnerBilling(); renderRecruitBonuses(); renderMargins(); renderContracts(); renderPartners(); renderNetwork(); renderPartnerMgmt(); renderAnalytics(); renderAuctionsAdmin(); renderProducts(); renderAffiliateSales(); }
 
   /* ------------------------------------------------------------ 탭 */
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
@@ -1130,27 +1130,102 @@
   /* ============================================================
    * 5. 제휴사 상품 등록 및 1년 수익 배분
    * ============================================================ */
+  function renderRecruitBonuses() {
+    var tb = $('#recruit-bonus-table tbody');
+    if (!tb || typeof D.computeRecruitBonuses !== 'function') return;
+    var pol = D.getRecruitPolicy();
+    var feeInput = $('#rp-program-fee');
+    var bonusInput = $('#rp-recruit-bonus');
+    if (feeInput && document.activeElement !== feeInput) feeInput.value = pol.program_fee;
+    if (bonusInput && document.activeElement !== bonusInput) bonusInput.value = pol.recruit_bonus;
+
+    var rows = D.computeRecruitBonuses(state.partnerLeads || [], state.orders || [], pol);
+    tb.innerHTML = rows.length ? rows.map(function (r) {
+      var stChip = !r.eligible
+        ? '<span class="chip">첫 매출 대기</span>'
+        : (r.paid ? '<span class="chip COMPLETED">지급 완료</span>' : '<span class="chip RECEIVED">지급 대상</span>');
+      var actBtn = (r.eligible && !r.paid)
+        ? '<button type="button" class="btn small primary btn-mark-recruit-paid" data-id="' + esc(r.lead_id) + '">지급 완료 처리</button>'
+        : (r.paid ? '<span class="hint">' + esc((r.paid_at || '').slice(0, 10)) + '</span>' : '<span class="hint">-</span>');
+      return '<tr>' +
+        '<td><strong>' + esc(r.recruit_name) + '</strong> <span class="mono">(' + esc(r.recruit_code) + ')</span></td>' +
+        '<td><strong>' + esc(r.sponsor_name) + '</strong> <span class="mono">(' + esc(r.sponsor_code) + ')</span>' + (r.sponsor_bank ? '<br><span class="hint">' + esc(r.sponsor_bank) + '</span>' : '') + '</td>' +
+        '<td>' + (r.eligible ? ('달성 (' + esc((r.first_order_at || '').slice(0, 10)) + ')') : '<span class="hint">미달성</span>') + '</td>' +
+        '<td class="num">' + won(r.program_fee) + '</td>' +
+        '<td class="num"><strong style="color:#ea1917;">' + won(r.recruit_bonus) + '</strong></td>' +
+        '<td>' + stChip + '</td>' +
+        '<td>' + actBtn + '</td>' +
+        '</tr>';
+    }).join('') : '<tr><td colspan="7" class="empty">모집인(1차)이 연결된 신규 파트너가 없습니다.</td></tr>';
+  }
+
+  var recruitPolicyForm = $('#recruit-policy-form');
+  if (recruitPolicyForm) {
+    recruitPolicyForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var fee = Number($('#rp-program-fee').value || 0);
+      var bonus = Number($('#rp-recruit-bonus').value || 0);
+      D.saveRecruitPolicy({ program_fee: fee, recruit_bonus: bonus });
+      renderRecruitBonuses();
+      toast('영업 파트너 모집 수당 정책이 저장되었습니다. (사용료 ' + won(fee) + ' / 모집 수당 ' + won(bonus) + ')');
+    });
+  }
+  var recruitBonusTb = $('#recruit-bonus-table tbody');
+  if (recruitBonusTb) {
+    recruitBonusTb.addEventListener('click', function (e) {
+      var btn = e.target.closest('.btn-mark-recruit-paid');
+      if (!btn) return;
+      var leadId = btn.getAttribute('data-id');
+      if (!leadId || !confirm('이 1회성 영업 파트너 모집 수당을 [지급 완료]로 기록할까요?')) return;
+      api.updatePartnerLead(leadId, {
+        recruit_bonus_paid: true,
+        recruit_bonus_paid_at: new Date().toISOString()
+      }).then(function () {
+        toast('모집 수당 지급 완료 처리되었습니다.');
+        return refresh();
+      }).catch(function (err) { toast('처리 실패: ' + err.message, true); });
+    });
+  }
+
   function renderProducts() {
     var tb = $('#admin-products-table tbody');
     if (!tb) return;
     var list = state.products || [];
+    var catMap = { PARTNER_PRODUCT: '파트너 제품', REPAIR_PART: '수리 부품' };
     tb.innerHTML = list.length ? list.map(function (p) {
+      var isHidden = p.status === 'HIDDEN';
+      var catBadge = catMap[p.category] ? ('<span class="chip" style="margin-right:4px;">' + catMap[p.category] + '</span>') : '';
       return '<tr>' +
         '<td class="mono">' + esc(p.id) + '</td>' +
         '<td><b>' + esc(p.vendor_name) + '</b></td>' +
-        '<td>' + esc(p.name) + (p.specs ? '<br><span class="hint">' + esc(p.specs) + '</span>' : '') + '</td>' +
+        '<td>' + catBadge + esc(p.name) + (p.specs ? '<br><span class="hint">' + esc(p.specs) + '</span>' : '') + '</td>' +
         '<td class="num"><b>' + won(p.price) + '</b></td>' +
         '<td class="num">' + won(p.supply_price) + '</td>' +
         '<td class="num"><span class="chip" style="background:#fee500;color:#191919;font-weight:700;">' + p.partner_share_pct + '% (' + won(Math.round(p.price * p.partner_share_pct / 100)) + ')</span></td>' +
-        '<td><span class="chip COMPLETED">' + esc(p.status) + '</span></td>' +
-        '<td><button type="button" class="btn small prod-del-btn" data-id="' + esc(p.id) + '" style="color:#ea1917;">삭제</button></td>' +
+        '<td><span class="chip ' + (isHidden ? 'RECEIVED' : 'COMPLETED') + '">' + (isHidden ? '숨김' : '공개중') + '</span></td>' +
+        '<td style="white-space:nowrap;">' +
+          '<button type="button" class="btn small prod-toggle-btn" data-id="' + esc(p.id) + '" style="margin-right:4px;">' + (isHidden ? '공개 승인' : '숨김') + '</button>' +
+          '<button type="button" class="btn small prod-del-btn" data-id="' + esc(p.id) + '" style="color:#ea1917;">삭제</button>' +
+        '</td>' +
         '</tr>';
-    }).join('') : '<tr><td colspan="8" class="empty">등록된 제휴 상품이 없습니다.</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="empty">등록된 제휴 상품·파트너 제품/부품이 없습니다.</td></tr>';
   }
 
   var adminProdTable = $('#admin-products-table tbody');
   if (adminProdTable) {
     adminProdTable.addEventListener('click', function (e) {
+      var toggleBtn = e.target.closest('.prod-toggle-btn');
+      if (toggleBtn) {
+        var tid = toggleBtn.getAttribute('data-id');
+        var item = (state.products || []).find(function (x) { return x.id === tid; });
+        if (!item) return;
+        var nextStatus = item.status === 'HIDDEN' ? 'ACTIVE' : 'HIDDEN';
+        api.saveProduct(Object.assign({}, item, { status: nextStatus })).then(function () {
+          toast(nextStatus === 'ACTIVE' ? '상품이 공개 승인되었습니다.' : '상품이 숨김 처리되었습니다.');
+          return refresh();
+        }).catch(function (err) { toast('상태 변경 실패: ' + err.message, true); });
+        return;
+      }
       var btn = e.target.closest('.prod-del-btn');
       if (!btn) return;
       var id = btn.getAttribute('data-id');

@@ -473,15 +473,26 @@
             <label for="ps-region">희망 활동 지역 (선택)</label>
             <input type="text" id="ps-region" placeholder="예: 서울 강남구 / 경기 수원시 / 전국">
           </div>
+          <div class="field">
+            <label for="ps-phone">환영 문자·명함용 직통 연락처 (권장)</label>
+            <input type="tel" id="ps-phone" placeholder="예: 010-1234-5678 (입력 시 코드 발급 즉시 환영 문자 발송)">
+          </div>
 
           <button type="button" id="btn-kakao-partner-login" style="width:100%;height:54px;border:none;border-radius:12px;background:#fee500;color:#191919;font-family:inherit;font-size:1.02rem;font-weight:900;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;margin-top:8px;">
             <span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#191919;color:#fee500;font-size:13px;font-weight:900;">톡</span>
             <span>카카오로 1초 만에 파트너 시작하기</span>
           </button>
 
-          <div id="kakao-partner-session" style="display:none;margin-top:14px;padding:12px 14px;border:1px solid #fef08a;background:#fefce8;border-radius:10px;font-size:0.86rem;color:#854d0e;justify-content:space-between;align-items:center;gap:8px;">
+          <div id="kakao-partner-session" style="display:none;margin-top:14px;padding:10px 0;font-size:0.86rem;color:#111111;justify-content:space-between;align-items:center;gap:8px;">
             <span>카카오 로그인 완료: <strong id="kakao-partner-name"></strong></span>
             <button type="button" id="btn-kakao-partner-logout" style="background:none;border:none;color:#64748b;text-decoration:underline;cursor:pointer;font-size:0.8rem;">로그아웃</button>
+          </div>
+          <div id="kakao-phone-prompt" style="display:none;margin-top:10px;padding:12px 0;background:#ffffff;">
+            <div style="font-size:0.84rem;font-weight:800;color:#ea1917;margin-bottom:6px;">카카오에서 휴대폰 번호가 전달되지 않았습니다. 아래 번호를 입력하시면 내 코드·홈페이지 주소를 문자로 바로 보내드립니다.</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <input type="tel" id="kakao-missing-phone" placeholder="휴대폰 번호 (예: 010-1234-5678)" style="flex:1;min-width:160px;height:38px;padding:0 10px;border:none;border-bottom:1px solid #111111;background:#ffffff;font-size:0.88rem;">
+              <button type="button" id="btn-save-missing-phone" style="height:38px;padding:0 16px;background:#ea1917;color:#ffffff;border:none;font-size:0.84rem;font-weight:800;cursor:pointer;white-space:nowrap;">번호 저장 · 환영 문자 받기</button>
+            </div>
           </div>
           <p id="ps-msg" aria-live="polite" style="margin-top:10px;"></p>
 
@@ -651,7 +662,29 @@
         });
       }
 
+      function sendPartnerWelcomeSms(rec) {
+        if (!rec || !rec.phone) return Promise.resolve(false);
+        var digits = String(rec.phone).replace(/[^0-9]/g, '');
+        if (digits.length < 10 || !D || !D.api || typeof D.api.sendNotification !== 'function') return Promise.resolve(false);
+        var shopUrl = 'https://www.dr119.org/p.html?code=' + encodeURIComponent(rec.agent_code);
+        return D.api.sendNotification({
+          to: digits,
+          subject: '[초음파닥터119 파트너 코드 발급]',
+          event_type: 'PARTNER_JOINED',
+          text: '[초음파닥터119 평생 수익 파트너 가입 완료]\n' + rec.name + '님 환영합니다!\n• 전용 코드: ' + rec.agent_code + '\n• 내 전용 홈페이지: ' + shopUrl + '\n• 내 제품·매출 허브: https://www.dr119.org/partner-hub.html\n상담: 1661-0783'
+        }).then(function () { return true; }).catch(function () { return false; });
+      }
+
+      function toggleMissingPhonePrompt(rec) {
+        var box = document.getElementById('kakao-phone-prompt');
+        if (!box) return;
+        var digits = String((rec && rec.phone) || '').replace(/[^0-9]/g, '');
+        box.style.display = (rec && digits.length < 10) ? 'block' : 'none';
+      }
+
       function upsertKakaoPartner(kakaoId, nickname, phone) {
+        var typedPhone = (document.getElementById('ps-phone') && document.getElementById('ps-phone').value || '').trim();
+        var effectivePhone = phone || typedPhone;
         var list = [];
         try { list = JSON.parse(localStorage.getItem(LEADS_KEY) || '[]'); } catch (e) {}
         var existing = list.find(function (x) { return x.kakao_id && String(x.kakao_id) === String(kakaoId); });
@@ -670,13 +703,15 @@
             role_label: roleLabel,
             name: nickname || '카카오 파트너',
             region: region,
-            phone: phone ? (D.normalizePhone(phone) || phone) : '관리자 추후 등록',
+            phone: effectivePhone ? (D.normalizePhone(effectivePhone) || effectivePhone) : '관리자 추후 등록',
             card_requested: false,
             training_status: '카카오 가입 완료 · QR 활성',
             created_at: new Date().toISOString()
           };
           list.unshift(existing);
           try { localStorage.setItem(LEADS_KEY, JSON.stringify(list)); } catch (e) {}
+        } else if (effectivePhone && String(existing.phone || '').replace(/[^0-9]/g, '').length < 10) {
+          existing.phone = D.normalizePhone(effectivePhone) || effectivePhone;
         }
         try { localStorage.setItem(SESSION_KEY, JSON.stringify(existing)); } catch (e) {}
         if (D && D.api && typeof D.api.submitPartnerLead === 'function') {
@@ -684,28 +719,57 @@
             if (saved && saved.agent_code) {
               existing = Object.assign({}, existing, saved);
               try { localStorage.setItem(SESSION_KEY, JSON.stringify(existing)); } catch (e) {}
-              if (existing.phone && String(existing.phone).replace(/[^0-9]/g, '').length >= 10 && typeof D.api.sendNotification === 'function') {
-                var refUrl = 'https://dr119.org/?agent_id=' + encodeURIComponent(existing.agent_code);
-                D.api.sendNotification({
-                  to: existing.phone,
-                  subject: '[Dr.119 파트너 코드 발급]',
-                  event_type: 'PARTNER_JOINED',
-                  text: '[Dr.119 평생 수익 파트너 가입 완료]\n' + existing.name + '님 환영합니다!\n• 전용 코드: ' + existing.agent_code + '\n• 고객 추천 링크: ' + refUrl + '\n• 내 매출/커뮤니티: https://dr119.org/partner-hub.html\n상담: 1661-0783'
-                }).catch(function () {});
-              }
+              sendPartnerWelcomeSms(existing);
             }
-          }).catch(function () {});
+          }).catch(function () {
+            sendPartnerWelcomeSms(existing);
+          });
         }
         activateKit(existing);
+        toggleMissingPhonePrompt(existing);
         var msg = document.getElementById('ps-msg');
         msg.className = 'msg-ok';
-        msg.textContent = '✓ 카카오 로그인 및 Dr.119 코드(' + existing.agent_code + ') 발급이 완료되었습니다!';
+        var hasPhone = String(existing.phone || '').replace(/[^0-9]/g, '').length >= 10;
+        msg.textContent = hasPhone
+          ? ('✓ Dr.119 코드(' + existing.agent_code + ') 발급 및 환영 문자 발송 요청이 완료되었습니다!')
+          : ('✓ Dr.119 코드(' + existing.agent_code + ')가 발급되었습니다. 아래에 휴대폰 번호를 입력하시면 환영 문자를 바로 보내드립니다.');
+      }
+
+      var btnSaveMissingPhone = document.getElementById('btn-save-missing-phone');
+      if (btnSaveMissingPhone) {
+        btnSaveMissingPhone.addEventListener('click', function () {
+          if (!currentPartner) return;
+          var raw = (document.getElementById('kakao-missing-phone').value || '').trim();
+          var digits = raw.replace(/[^0-9]/g, '');
+          if (digits.length < 10) { alert('올바른 휴대폰 번호(10~11자리)를 입력해 주세요.'); return; }
+          var formatted = D.normalizePhone(raw) || raw;
+          currentPartner.phone = formatted;
+          try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentPartner)); } catch (e) {}
+          activateKit(currentPartner);
+          toggleMissingPhonePrompt(currentPartner);
+          btnSaveMissingPhone.disabled = true;
+          btnSaveMissingPhone.textContent = '발송 중...';
+          sendPartnerWelcomeSms(currentPartner).then(function (ok) {
+            var msg = document.getElementById('ps-msg');
+            msg.className = ok ? 'msg-ok' : 'msg-err';
+            msg.textContent = ok
+              ? ('✓ 연락처(' + formatted + ') 저장 및 환영 문자 발송을 완료했습니다!')
+              : '연락처는 저장되었으나 문자 발송 응답이 지연되었습니다. (1661-0783 문의)';
+          }).finally(function () {
+            btnSaveMissingPhone.disabled = false;
+            btnSaveMissingPhone.textContent = '번호 저장 · 환영 문자 받기';
+          });
+        });
       }
 
       // 기존 카카오 세션 자동 복원
       try {
         var saved = localStorage.getItem(SESSION_KEY);
-        if (saved) activateKit(JSON.parse(saved));
+        if (saved) {
+          var parsedSaved = JSON.parse(saved);
+          activateKit(parsedSaved);
+          toggleMissingPhonePrompt(parsedSaved);
+        }
       } catch (e) {}
 
       var toggleFbBtn = document.getElementById('btn-toggle-fallback');

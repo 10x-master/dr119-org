@@ -1825,7 +1825,9 @@
         shop_title: String(merged.shop_title || '').trim(),
         shop_intro: String(merged.shop_intro || '').trim(),
         shop_phone: String(merged.shop_phone || '').trim(),
-        shop_kakao: String(merged.shop_kakao || '').trim()
+        shop_kakao: String(merged.shop_kakao || '').trim(),
+        recruit_bonus_paid: Boolean(merged.recruit_bonus_paid),
+        recruit_bonus_paid_at: merged.recruit_bonus_paid_at || ''
       };
       // 안전한 실서버 코어 컬럼만 PATCH + CRM/미니홈피 메타는 memo에 무손실 동기화
       var safePatch = {};
@@ -1838,7 +1840,8 @@
           Object.prototype.hasOwnProperty.call(patch, 'bank_account') || Object.prototype.hasOwnProperty.call(patch, 'bank_holder') ||
           Object.prototype.hasOwnProperty.call(patch, 'expires_at') || Object.prototype.hasOwnProperty.call(patch, 'admin_memo') ||
           Object.prototype.hasOwnProperty.call(patch, 'shop_title') || Object.prototype.hasOwnProperty.call(patch, 'shop_intro') ||
-          Object.prototype.hasOwnProperty.call(patch, 'shop_phone') || Object.prototype.hasOwnProperty.call(patch, 'shop_kakao')) {
+          Object.prototype.hasOwnProperty.call(patch, 'shop_phone') || Object.prototype.hasOwnProperty.call(patch, 'shop_kakao') ||
+          Object.prototype.hasOwnProperty.call(patch, 'recruit_bonus_paid') || Object.prototype.hasOwnProperty.call(patch, 'recruit_bonus_paid_at')) {
         safePatch.memo = packCrmTag(stripCrmTag(Object.prototype.hasOwnProperty.call(patch, 'memo') ? patch.memo : (existing.memo || '')), crmPack);
       }
       var updatedLocal = hydratePartnerCrm(Object.assign({}, existing, safePatch, crmPack));
@@ -2272,8 +2275,77 @@
     rec.shop_intro = rec.shop_intro || parsed.shop_intro || '';
     rec.shop_phone = rec.shop_phone || parsed.shop_phone || '';
     rec.shop_kakao = rec.shop_kakao || parsed.shop_kakao || '';
+    rec.recruit_bonus_paid = Boolean(rec.recruit_bonus_paid || parsed.recruit_bonus_paid);
+    rec.recruit_bonus_paid_at = rec.recruit_bonus_paid_at || parsed.recruit_bonus_paid_at || '';
     rec.plain_memo = stripCrmTag(rec.memo || '');
     return rec;
+  }
+
+  var RECRUIT_POLICY_KEY = 'dr119_recruit_policy';
+  var DEFAULT_RECRUIT_POLICY = {
+    program_fee: 100000,
+    recruit_bonus: 50000
+  };
+
+  function getRecruitPolicy() {
+    var saved = read(RECRUIT_POLICY_KEY, DEFAULT_RECRUIT_POLICY);
+    return {
+      program_fee: Math.max(0, Number(saved && saved.program_fee != null ? saved.program_fee : DEFAULT_RECRUIT_POLICY.program_fee)),
+      recruit_bonus: Math.max(0, Number(saved && saved.recruit_bonus != null ? saved.recruit_bonus : DEFAULT_RECRUIT_POLICY.recruit_bonus))
+    };
+  }
+
+  function saveRecruitPolicy(pol) {
+    var clean = {
+      program_fee: Math.max(0, Number(pol && pol.program_fee) || 0),
+      recruit_bonus: Math.max(0, Number(pol && pol.recruit_bonus) || 0)
+    };
+    write(RECRUIT_POLICY_KEY, clean);
+    return clean;
+  }
+
+  function computeRecruitBonuses(leads, orders, policy) {
+    var pol = policy || getRecruitPolicy();
+    var list = (leads || []).map(hydratePartnerCrm);
+    var byCode = {};
+    list.forEach(function (p) {
+      byCode[String(p.agent_code || '').toUpperCase()] = p;
+    });
+    var firstOrderByAgent = {};
+    (orders || []).forEach(function (o) {
+      if (!o || (o.status !== 'COMPLETED' && o.status !== 'SHIPPED')) return;
+      var ag = sanitizeAgentId(o.attribution && o.attribution.agent_id);
+      if (!ag) return;
+      var dt = o.completed_at || o.created_at || '';
+      if (!firstOrderByAgent[ag] || (dt && dt < firstOrderByAgent[ag].date)) {
+        firstOrderByAgent[ag] = { order_id: o.order_id, date: dt };
+      }
+    });
+
+    var rows = [];
+    list.forEach(function (p) {
+      var code = String(p.agent_code || '').toUpperCase();
+      var sp = String(p.sponsor_code || '').toUpperCase();
+      if (!sp || sp === 'HQ' || sp === code) return;
+      var firstOrd = firstOrderByAgent[code] || null;
+      var sponsorObj = byCode[sp] || null;
+      rows.push({
+        lead_id: p.id,
+        recruit_code: code,
+        recruit_name: p.name || code,
+        sponsor_code: sp,
+        sponsor_name: sponsorObj ? sponsorObj.name : sp,
+        sponsor_bank: sponsorObj && sponsorObj.bank_account ? (sponsorObj.bank_name + ' ' + sponsorObj.bank_account) : '',
+        eligible: Boolean(firstOrd),
+        first_order_id: firstOrd ? firstOrd.order_id : '',
+        first_order_at: firstOrd ? firstOrd.date : '',
+        program_fee: firstOrd ? pol.program_fee : 0,
+        recruit_bonus: firstOrd ? pol.recruit_bonus : 0,
+        paid: Boolean(p.recruit_bonus_paid),
+        paid_at: p.recruit_bonus_paid_at || ''
+      });
+    });
+    return rows;
   }
 
   function buildPartnerNetworkAnalytics(leads, orders, sales, pageViews, opts) {
@@ -2408,6 +2480,9 @@
     HQ_ID: HQ_ID,
     KEYS: KEYS,
     NETWORK_POLICY: NETWORK_POLICY,
+    getRecruitPolicy: getRecruitPolicy,
+    saveRecruitPolicy: saveRecruitPolicy,
+    computeRecruitBonuses: computeRecruitBonuses,
     hydratePartnerCrm: hydratePartnerCrm,
     buildPartnerNetworkAnalytics: buildPartnerNetworkAnalytics,
     ADMIN_SESSION_KEY: ADMIN_SESSION_KEY,
