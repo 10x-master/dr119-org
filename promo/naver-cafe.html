@@ -10,163 +10,186 @@
   <meta property="og:image" content="https://www.dr119.org/images/dr119-limited-model.jpg">
   <meta property="og:url" content="https://www.dr119.org/promo/naver-cafe.html">
 </head>
-<body style="margin:0;padding:16px;background:#f8fafc;font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;color:#111111;line-height:1.7;">
+<body style="margin:0;padding:24px 16px;background:#ffffff;font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;color:#111111;line-height:1.8;">
 
-  <!-- 상단 복사 도구바 (복사 버튼 클릭 시 이 바는 제외되고 아래 홍보 본문만 복사됩니다) -->
-  <div id="copy-toolbar" style="max-width:720px;margin:0 auto 14px;background:#111111;color:#ffffff;padding:12px 16px;border-radius:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-    <div style="font-size:13px;font-weight:700;">
-      네이버 부업카페 홍보 본문 (절대 주소: <a href="https://www.dr119.org/promo/naver-cafe.html" style="color:#fde047;text-decoration:underline;">https://www.dr119.org/promo/naver-cafe.html</a>)
+  <!-- 상단 영업 코드 입력 및 복사 도구 (순백 배경 · 복사 시 제외) -->
+  <div id="copy-toolbar" style="max-width:720px;margin:0 auto 24px;padding:0;background:#ffffff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13.5px;color:#333333;">
+      <label for="partner-code-input" style="font-weight:800;color:#111111;">내 영업 코드:</label>
+      <input type="text" id="partner-code-input" placeholder="예: DR119-1234" style="font-size:13.5px;padding:4px 8px;background:#ffffff;color:#111111;border:none;border-bottom:1px solid #999999;outline:none;width:140px;">
+      <button type="button" id="btn-apply-code" style="background:#ffffff;color:#ea1917;border:none;padding:4px 6px;font-size:13.5px;font-weight:800;text-decoration:underline;cursor:pointer;">적용</button>
     </div>
-    <button type="button" id="btn-copy-promo" style="background:#ea1917;color:#ffffff;border:none;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:900;cursor:pointer;">
-      📋 네이버 카페용 본문 전체 복사
+    <button type="button" id="btn-copy-promo" style="background:#ffffff;color:#111111;border:none;padding:4px 0;font-size:13.5px;font-weight:800;text-decoration:underline;cursor:pointer;">
+      네이버 카페용 본문 전체 복사
     </button>
   </div>
 
-  <!-- 네이버 카페 붙여넣기용 홍보 본문 영역 -->
-  <div id="promo-body" style="max-width:720px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
+  <!-- 네이버 카페 붙여넣기용 100% 순백 미니멀 홍보 본문 (배경색·라인·박스 없음) -->
+  <div id="promo-body" style="max-width:720px;margin:0 auto;background:#ffffff;color:#111111;">
 
-    <!-- 상단 배너 -->
-    <div style="background:#111111;color:#ffffff;padding:32px 24px;text-align:center;">
-      <a href="https://www.dr119.org/partner-apply.html" target="_blank" rel="noopener" style="text-decoration:none;">
-        <img src="https://www.dr119.org/icons/dr119-kakao-mascot-640.png" alt="초음파닥터119 공식 로고" style="width:96px;height:96px;border-radius:50%;border:3px solid #ffffff;margin-bottom:14px;">
+    <!-- 상단 타이틀 영역 -->
+    <div style="padding:8px 0 28px;text-align:center;background:#ffffff;">
+      <a id="top-logo-link" href="https://www.dr119.org/partner-apply.html" style="text-decoration:none;">
+        <img src="https://www.dr119.org/icons/dr119-kakao-mascot-640.png" alt="초음파닥터119 공식 로고" style="width:92px;height:92px;margin-bottom:14px;">
       </a>
-      <div style="display:inline-block;background:#ea1917;color:#ffffff;font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;margin-bottom:10px;">
+      <p style="margin:0 0 8px;font-size:13.5px;font-weight:800;color:#ea1917;">
         초기비용 0원 · 무점포 · 무재고 · 평생 고객 귀속
-      </div>
-      <h1 style="margin:8px 0 10px;font-size:25px;font-weight:900;line-height:1.35;color:#ffffff;">
+      </p>
+      <h1 style="margin:0 0 12px;font-size:26px;font-weight:900;line-height:1.35;color:#111111;">
         내 전용 QR 스티커 한 장으로<br>
-        <span style="color:#fde047;">평생 수익</span> 만드는 초음파닥터119 파트너 모집
+        평생 수익 만드는 초음파닥터119 파트너 모집
       </h1>
-      <p style="margin:0;font-size:15px;color:#d1d5db;">
+      <p style="margin:0;font-size:15px;color:#555555;">
         전국 식당·카페 초음파 세척기 수리부터 신제품·주방설비 비교견적까지<br>
         단 10초 만에 내 전용 영업 코드를 무료로 발급받으세요.
       </p>
+      <p id="promo-code-banner" style="margin:12px 0 0;font-size:14.5px;font-weight:800;color:#111111;display:none;">
+        추천 영업 코드: <span id="promo-code-text" style="color:#ea1917;"></span>
+      </p>
     </div>
 
-    <!-- 본문 시작 -->
-    <div style="padding:28px 22px;">
-
-      <h2 style="font-size:19px;font-weight:900;color:#111111;margin:0 0 12px;border-left:4px solid #ea1917;padding-left:10px;">
+    <!-- 섹션 1 -->
+    <div style="padding:18px 0;">
+      <h2 style="font-size:20px;font-weight:900;color:#111111;margin:0 0 12px;">
         1. 초음파닥터119 영업 파트너, 왜 부업·N잡으로 딱인가요?
       </h2>
-      <p style="font-size:15px;color:#333333;margin:0 0 16px;">
+      <p style="font-size:15px;color:#333333;margin:0 0 18px;">
         전국 수많은 식당·카페·프랜차이즈 매장에 설치된 업소용 초음파 세척기.<br>
         고장 나도 제조사가 없어지거나 수리비가 비싸 고민하는 사장님들이 정말 많습니다.<br>
         <strong>초음파닥터119</strong>는 제조사·기종 불문 모든 초음파 세척기를 수리하고, 신제품 공급과 주방설비 역경매까지 연결하는 국내 전문 플랫폼입니다.
       </p>
 
-      <!-- 장점 3가지 박스 -->
-      <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:18px 0 24px;">
-        <tr>
-          <td style="padding:14px;border:1px solid #e5e7eb;background:#fef2f2;border-radius:10px;">
-            <div style="font-size:15px;font-weight:900;color:#ea1917;margin-bottom:6px;">✔ 가입비·유지비·재고 부담 0원</div>
-            <div style="font-size:14px;color:#374151;">성함·연락처 또는 카카오 로그인만으로 10초 만에 본인 전용 영업 코드(DR119-xxxx)와 QR·명함 5종 시안이 즉시 발급됩니다.</div>
-          </td>
-        </tr>
-        <tr><td style="height:10px;"></td></tr>
-        <tr>
-          <td style="padding:14px;border:1px solid #e5e7eb;background:#f8fafc;border-radius:10px;">
-            <div style="font-size:15px;font-weight:900;color:#111111;margin-bottom:6px;">✔ 최초 스캔 시 평생 내 고객으로 영구 귀속</div>
-            <div style="font-size:14px;color:#374151;">사장님이 내 QR 스티커나 카톡 링크로 한 번만 접속해도 내 코드로 자동 기록되어, 이후 수리·신제품·설비 거래가 발생할 때마다 정산 대상에 반영됩니다.</div>
-          </td>
-        </tr>
-        <tr><td style="height:10px;"></td></tr>
-        <tr>
-          <td style="padding:14px;border:1px solid #e5e7eb;background:#f0fdfa;border-radius:10px;">
-            <div style="font-size:15px;font-weight:900;color:#0f766e;margin-bottom:6px;">✔ 본사가 상담·수리·설치·AS까지 100% 전담</div>
-            <div style="font-size:14px;color:#374151;">전문 기술 지식이 없어도 됩니다. 파트너님은 QR 스티커 부착·링크 공유·소개만 하시면 실무는 본사 기술팀이 처리합니다.</div>
-          </td>
-        </tr>
-      </table>
+      <p style="margin:0 0 12px;font-size:15px;color:#222222;">
+        <strong>✔ 가입비·유지비·재고 부담 0원</strong><br>
+        성함·연락처 또는 카카오 로그인만으로 10초 만에 본인 전용 영업 코드(DR119-xxxx)와 QR·명함 5종 시안이 즉시 발급됩니다.
+      </p>
+      <p style="margin:0 0 12px;font-size:15px;color:#222222;">
+        <strong>✔ 최초 스캔 시 평생 내 고객으로 영구 귀속</strong><br>
+        사장님이 내 QR 스티커나 카톡 링크로 한 번만 접속해도 내 코드로 자동 기록되어, 이후 수리·신제품·설비 거래가 발생할 때마다 정산 대상에 반영됩니다.
+      </p>
+      <p style="margin:0;font-size:15px;color:#222222;">
+        <strong>✔ 본사가 상담·수리·설치·AS까지 100% 전담</strong><br>
+        전문 기술 지식이 없어도 됩니다. 파트너님은 QR 스티커 부착·링크 공유·소개만 하시면 실무는 본사 기술팀이 처리합니다.
+      </p>
+    </div>
 
-      <!-- 실제 제품·현장 홍보 이미지 -->
-      <h2 style="font-size:19px;font-weight:900;color:#111111;margin:24px 0 12px;border-left:4px solid #ea1917;padding-left:10px;">
+    <!-- 섹션 2 -->
+    <div style="padding:20px 0;">
+      <h2 style="font-size:20px;font-weight:900;color:#111111;margin:0 0 16px;">
         2. 이런 제품과 서비스를 소개하게 됩니다
       </h2>
 
-      <div style="margin-bottom:18px;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
-        <a href="https://www.dr119.org/event-limited.html" target="_blank" rel="noopener" style="display:block;text-decoration:none;">
+      <div style="margin-bottom:28px;">
+        <a id="img-limited-link" href="https://www.dr119.org/event-limited.html" style="display:block;text-decoration:none;">
           <img src="https://www.dr119.org/images/dr119-limited-model.jpg" alt="초음파닥터119 업소용 초음파 세척기" style="width:100%;display:block;height:auto;">
         </a>
-        <div style="padding:14px 16px;background:#ffffff;">
-          <strong style="font-size:15px;color:#111111;">업소용 모든 초음파 세척기 수리 &amp; 오픈 기념 한정 모델</strong>
-          <p style="margin:6px 0 0;font-size:13.5px;color:#4b5563;">
+        <div style="padding-top:12px;">
+          <strong style="font-size:16px;color:#111111;">업소용 모든 초음파 세척기 수리 &amp; 오픈 기념 한정 모델</strong>
+          <p style="margin:6px 0 0;font-size:14.5px;color:#444444;">
             제조사 무관 실비 출장·택배 수리 / 700·800·900·1200 사이즈별 한정 특가(290만원부터 · 설치비 포함 · 2년 AS)<br>
-            ▶ 자세히 보기: <a href="https://www.dr119.org/event-limited.html" target="_blank" rel="noopener" style="color:#ea1917;font-weight:700;">https://www.dr119.org/event-limited.html</a>
+            자세히 보기: <a id="link-limited-url" href="https://www.dr119.org/event-limited.html" style="color:#111111;font-weight:700;text-decoration:underline;word-break:break-all;">https://www.dr119.org/event-limited.html</a>
           </p>
         </div>
       </div>
 
-      <div style="margin-bottom:24px;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
-        <a href="https://www.dr119.org/interior-partner.html" target="_blank" rel="noopener" style="display:block;text-decoration:none;">
+      <div>
+        <a id="img-interior-link" href="https://www.dr119.org/interior-partner.html" style="display:block;text-decoration:none;">
           <img src="https://www.dr119.org/images/topsonic-home-sink.jpg" alt="하이엔드급 포플 가정용 초음파 세척기" style="width:100%;display:block;height:auto;">
         </a>
-        <div style="padding:14px 16px;background:#ffffff;">
-          <strong style="font-size:15px;color:#111111;">하이엔드급 포플 가정용 초음파 세척기(초음파+버블+히팅) &amp; 주방설비 역경매</strong>
-          <p style="margin:6px 0 0;font-size:13.5px;color:#4b5563;">
+        <div style="padding-top:12px;">
+          <strong style="font-size:16px;color:#111111;">하이엔드급 포플 가정용 초음파 세척기(초음파+버블+히팅) &amp; 주방설비 역경매</strong>
+          <p style="margin:6px 0 0;font-size:14.5px;color:#444444;">
             인테리어·리모델링 사업자 인기 품목 / 초음파세척볼(2볼) 특별할인 / 전국 주방설비 최저가 비교견적 연동<br>
-            ▶ 인테리어 사업자 안내: <a href="https://www.dr119.org/interior-partner.html" target="_blank" rel="noopener" style="color:#0f766e;font-weight:700;">https://www.dr119.org/interior-partner.html</a>
+            인테리어 사업자 안내: <a id="link-interior-url" href="https://www.dr119.org/interior-partner.html" style="color:#111111;font-weight:700;text-decoration:underline;word-break:break-all;">https://www.dr119.org/interior-partner.html</a>
           </p>
         </div>
       </div>
+    </div>
 
-      <!-- 3단계 시작 방법 -->
-      <h2 style="font-size:19px;font-weight:900;color:#111111;margin:24px 0 12px;border-left:4px solid #ea1917;padding-left:10px;">
+    <!-- 섹션 3 -->
+    <div style="padding:20px 0;">
+      <h2 style="font-size:20px;font-weight:900;color:#111111;margin:0 0 12px;">
         3. 딱 3단계면 오늘 바로 시작할 수 있습니다
       </h2>
-      <ol style="margin:0 0 24px;padding-left:20px;font-size:15px;color:#222222;">
-        <li style="margin-bottom:8px;"><strong>1단계 (10초 가입)</strong> — 아래 파트너 신청 페이지에서 성함·연락처 입력 후 즉시 내 코드 발급</li>
-        <li style="margin-bottom:8px;"><strong>2단계 (QR·명함 선택)</strong> — 5가지 명함/QR 스티커 디자인 중 원하는 스타일 선택 후 바로 인쇄·카톡 공유</li>
-        <li style="margin-bottom:8px;"><strong>3단계 (실시간 수익 확인)</strong> — 파트너 전용 허브에서 내 QR 스캔·접수 현황 및 정산 내역 투명 확인</li>
-      </ol>
+      <p style="margin:0 0 8px;font-size:15px;color:#222222;"><strong>1단계 (10초 가입)</strong> — 아래 파트너 신청 페이지에서 성함·연락처 입력 후 즉시 내 코드 발급</p>
+      <p style="margin:0 0 8px;font-size:15px;color:#222222;"><strong>2단계 (QR·명함 선택)</strong> — 5가지 명함/QR 스티커 디자인 중 원하는 스타일 선택 후 바로 인쇄·카톡 공유</p>
+      <p style="margin:0 0 18px;font-size:15px;color:#222222;"><strong>3단계 (실시간 수익 확인)</strong> — 파트너 전용 허브에서 내 QR 스캔·접수 현황 및 정산 내역 투명 확인</p>
 
-      <!-- 바로가기 CTA + 절대주소 클릭 링크 -->
-      <div style="background:#fef2f2;border:2px solid #ea1917;border-radius:14px;padding:22px 18px;text-align:center;margin-bottom:20px;">
-        <div style="font-size:16px;font-weight:900;color:#111111;margin-bottom:14px;">
-          지금 바로 무료로 내 영업 코드를 발급받아 보세요!
-        </div>
-        <div style="margin-bottom:10px;">
-          <a id="cta-apply-btn" href="https://www.dr119.org/partner-apply.html" target="_blank" rel="noopener" style="display:inline-block;background:#ea1917;color:#ffffff;font-size:16px;font-weight:900;text-decoration:none;padding:14px 28px;border-radius:999px;">
-            👉 10초 무료 영업 파트너 코드 발급받기
-          </a>
-        </div>
-        <div style="margin-bottom:12px;">
-          <a id="cta-video-btn" href="https://www.dr119.org/shorts/partner-guide.html" target="_blank" rel="noopener" style="display:inline-block;background:#111111;color:#ffffff;font-size:14px;font-weight:800;text-decoration:none;padding:10px 22px;border-radius:999px;">
-            ▶ 1분 파트너 가이드 영상 보기
-          </a>
-        </div>
-        <div style="text-align:left;background:#ffffff;border:1px solid #fecaca;border-radius:10px;padding:12px 14px;font-size:13.5px;color:#333333;line-height:1.9;">
-          <div>• <strong>파트너 무료 가입:</strong> <a id="link-apply-url" href="https://www.dr119.org/partner-apply.html" target="_blank" rel="noopener" style="color:#ea1917;font-weight:700;word-break:break-all;">https://www.dr119.org/partner-apply.html</a></div>
-          <div>• <strong>1분 가이드 영상:</strong> <a id="link-video-url" href="https://www.dr119.org/shorts/partner-guide.html" target="_blank" rel="noopener" style="color:#111111;font-weight:700;word-break:break-all;">https://www.dr119.org/shorts/partner-guide.html</a></div>
-          <div>• <strong>공식 홈페이지:</strong> <a href="https://www.dr119.org/" target="_blank" rel="noopener" style="color:#111111;font-weight:700;">https://www.dr119.org/</a> · <strong>대표상담:</strong> 1661-0783</div>
-        </div>
+      <div style="font-size:15px;color:#111111;line-height:2.1;">
+        <div id="promo-code-row" style="display:none;">• <strong>담당 영업 코드:</strong> <strong id="promo-code-footer" style="color:#ea1917;"></strong></div>
+        <div>• <strong>10초 무료 영업 파트너 코드 발급:</strong> <a id="link-apply-url" href="https://www.dr119.org/partner-apply.html" style="color:#ea1917;font-weight:800;text-decoration:underline;word-break:break-all;">https://www.dr119.org/partner-apply.html</a></div>
+        <div>• <strong>1분 파트너 가이드 영상:</strong> <a id="link-video-url" href="https://www.dr119.org/shorts/partner-guide.html" style="color:#111111;font-weight:700;text-decoration:underline;word-break:break-all;">https://www.dr119.org/shorts/partner-guide.html</a></div>
+        <div>• <strong>공식 홈페이지:</strong> <a id="link-home-url" href="https://www.dr119.org/" style="color:#111111;font-weight:700;text-decoration:underline;word-break:break-all;">https://www.dr119.org/</a> · 1661-0783</div>
       </div>
-
-      <!-- 하단 운영 정보 -->
-      <div style="border-top:1px solid #e5e7eb;padding-top:16px;font-size:12.5px;color:#6b7280;line-height:1.6;">
-        <strong>운영주체:</strong> 중소기업사업전환지원단 (대표 최광웅 · 사업자등록번호 215-15-54010)<br>
-        <strong>주소:</strong> 서울특별시 중랑구 봉화산로 194, 369-510호(신내동, 신아타운) · <strong>대표번호:</strong> 1661-0783<br>
-        <strong>기술자문:</strong> 주식회사 탑소닉 (Topsonic)
-      </div>
-
     </div>
+
+    <!-- 하단 정보 -->
+    <div style="padding:20px 0 32px;font-size:13px;color:#666666;">
+      중소기업사업전환지원단 · 1661-0783
+    </div>
+
   </div>
 
   <script>
     (function () {
-      // ?sponsor=CODE 로 접속하면 모든 가입/영상 링크에 추천인 코드가 자동 반영됨
-      var params = new URLSearchParams(window.location.search);
-      var sp = (params.get('sponsor') || '').trim();
-      if (sp) {
-        var applyUrl = 'https://www.dr119.org/partner-apply.html?sponsor=' + encodeURIComponent(sp);
-        var videoUrl = 'https://www.dr119.org/shorts/partner-guide.html?sponsor=' + encodeURIComponent(sp);
-        document.getElementById('cta-apply-btn').href = applyUrl;
-        document.getElementById('cta-video-btn').href = videoUrl;
+      var input = document.getElementById('partner-code-input');
+
+      function applyPartnerCode(raw) {
+        var code = String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (input) input.value = code;
+
+        var applyUrl = 'https://www.dr119.org/partner-apply.html' + (code ? '?sponsor=' + encodeURIComponent(code) : '');
+        var videoUrl = 'https://www.dr119.org/shorts/partner-guide.html' + (code ? '?sponsor=' + encodeURIComponent(code) : '');
+        var homeUrl = 'https://www.dr119.org/' + (code ? '?agent_id=' + encodeURIComponent(code) : '');
+        var limitedUrl = 'https://www.dr119.org/event-limited.html' + (code ? '?agent_id=' + encodeURIComponent(code) : '');
+        var interiorUrl = 'https://www.dr119.org/interior-partner.html' + (code ? '?agent_id=' + encodeURIComponent(code) : '');
+
+        document.getElementById('top-logo-link').href = applyUrl;
+        document.getElementById('img-limited-link').href = limitedUrl;
+        document.getElementById('img-interior-link').href = interiorUrl;
+
         var aLink = document.getElementById('link-apply-url');
         var vLink = document.getElementById('link-video-url');
+        var hLink = document.getElementById('link-home-url');
+        var lLink = document.getElementById('link-limited-url');
+        var iLink = document.getElementById('link-interior-url');
+
         aLink.href = applyUrl; aLink.textContent = applyUrl;
         vLink.href = videoUrl; vLink.textContent = videoUrl;
+        hLink.href = homeUrl; hLink.textContent = homeUrl;
+        lLink.href = limitedUrl; lLink.textContent = limitedUrl;
+        iLink.href = interiorUrl; iLink.textContent = interiorUrl;
+
+        var banner = document.getElementById('promo-code-banner');
+        var row = document.getElementById('promo-code-row');
+        if (code) {
+          document.getElementById('promo-code-text').textContent = code;
+          document.getElementById('promo-code-footer').textContent = code;
+          banner.style.display = 'block';
+          row.style.display = 'block';
+        } else {
+          banner.style.display = 'none';
+          row.style.display = 'none';
+        }
       }
+
+      // 1) URL 파라미터(?agent_id= 또는 ?sponsor=) 우선, 2) 로그인 세션 자동 감지
+      var params = new URLSearchParams(window.location.search);
+      var initCode = (params.get('agent_id') || params.get('sponsor') || '').trim();
+      if (!initCode) {
+        try {
+          var sess = JSON.parse(localStorage.getItem('dr119_partner_kakao_session') || 'null');
+          if (sess && sess.agent_code) initCode = sess.agent_code;
+        } catch (e) {}
+      }
+      if (initCode) applyPartnerCode(initCode);
+
+      document.getElementById('btn-apply-code').addEventListener('click', function () {
+        applyPartnerCode(input.value);
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') applyPartnerCode(input.value);
+      });
 
       document.getElementById('btn-copy-promo').addEventListener('click', function () {
         var el = document.getElementById('promo-body');
@@ -177,7 +200,7 @@
         sel.addRange(range);
         try {
           document.execCommand('copy');
-          this.textContent = '✅ 복사 완료! 네이버 카페 글쓰기에 Ctrl+V 하세요';
+          this.textContent = '복사 완료 — 네이버 카페에 Ctrl+V 하세요';
         } catch (e) {
           alert('본문이 선택되었습니다. Ctrl+C로 복사해 주세요.');
         }
