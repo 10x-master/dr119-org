@@ -16,13 +16,45 @@
     <div class="topbar-inner">
       <a class="logo" href="partner.html"><span class="logo-cross" aria-hidden="true"></span>Dr.<b>119</b> <small>파트너 센터</small></a>
       <span class="spacer"></span>
-      <label class="who">접속 총판
+      <label class="who" id="partner-who" hidden>접속 총판
         <select id="partner-select" aria-label="접속 총판 선택"></select>
       </label>
+      <button type="button" class="btn small" id="btn-partner-lock" hidden>총판 잠금</button>
     </div>
   </header>
 
-  <main class="container">
+  <!-- ===================== 지역 총판·닥터 보안 로그인 화면 ===================== -->
+  <section id="partner-auth-gate" class="auth-gate" aria-labelledby="partner-auth-title">
+    <div class="auth-box">
+      <span class="auth-kicker">총판·닥터 전용 · Supabase Auth 보안 인증</span>
+      <h1 id="partner-auth-title">총판 대시보드 보안 로그인</h1>
+      <p class="auth-desc">배차 오더 수신함, 담당 식당 현황, 설치 완료 보고 및 수수료 정산을 확인하려면 승인된 총판·관리자 이메일과 비밀번호로 로그인해 주세요.</p>
+      <form id="partner-auth-form" class="auth-form" novalidate>
+        <label for="partner-email">승인된 이메일 (Supabase Auth)</label>
+        <div class="auth-input-row" style="margin-bottom:10px;">
+          <input type="email" id="partner-email" name="email" autocomplete="username"
+                 placeholder="예: cyshop@naver.com" required autofocus>
+        </div>
+        <label for="partner-pw">비밀번호</label>
+        <div class="auth-input-row">
+          <input type="password" id="partner-pw" name="password" autocomplete="current-password"
+                 placeholder="비밀번호 입력" required>
+          <button type="button" class="btn" id="btn-partner-toggle-pw" aria-pressed="false">표시</button>
+        </div>
+        <p class="auth-error" id="partner-auth-error" role="alert"></p>
+        <button type="submit" class="btn primary auth-submit" id="btn-partner-unlock">총판 보안 로그인</button>
+        <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:0.82rem;">
+          <button type="button" id="btn-partner-recover" style="background:none;border:none;color:#ea1917;font-weight:700;text-decoration:underline;cursor:pointer;padding:0;">비밀번호 재설정 메일 받기</button>
+          <span style="color:#666666;">계정 발급·문의: 본사(1661-0783)</span>
+        </div>
+      </form>
+      <div class="auth-foot">
+        <a href="index.html">← 고객 접수 페이지로 돌아가기</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="container" id="partner-main" hidden>
     <div class="panel-head">
       <h1 id="partner-title">파트너 대시보드</h1>
       <span class="live" id="live">실시간 동기화 · <span id="month-label"></span></span>

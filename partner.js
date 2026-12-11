@@ -227,13 +227,140 @@
     }
   }
 
-  function refresh() { return load().then(render); }
+  function refresh() {
+    if (!unlocked) return Promise.resolve();
+    return load().then(render);
+  }
 
-  // 실시간: 본사/고객 탭 또는 다른 기기 변경 시 즉시 갱신
-  window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('dr119_') === 0) refresh(); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
-  setInterval(refresh, 15000);
+  /* ============================================================
+   * 총판 대시보드 보안 로그인 게이트 (Supabase Auth JWT 필수)
+   * ============================================================ */
+  var unlocked = false;
+  var pollTimer = null;
+  var authGate = $('#partner-auth-gate');
+  var partnerMain = $('#partner-main');
+  var partnerWho = $('#partner-who');
+  var lockBtn = $('#btn-partner-lock');
+  var authForm = $('#partner-auth-form');
+  var emailInput = $('#partner-email');
+  var pwInput = $('#partner-pw');
+  var pwToggleBtn = $('#btn-partner-toggle-pw');
+  var authErr = $('#partner-auth-error');
+  var unlockBtn = $('#btn-partner-unlock');
+  var recoverBtn = $('#btn-partner-recover');
 
-  refresh();
-  window.__DR119_PARTNER__ = { state: state, refresh: refresh };
+  function setAuthView(ok) {
+    unlocked = !!ok;
+    if (authGate) authGate.hidden = unlocked;
+    if (partnerMain) partnerMain.hidden = !unlocked;
+    if (partnerWho) partnerWho.hidden = !unlocked;
+    if (lockBtn) lockBtn.hidden = !unlocked;
+  }
+
+  function unlockAndBoot() {
+    setAuthView(true);
+    if (!pollTimer) pollTimer = setInterval(refresh, 15000);
+    return refresh();
+  }
+
+  function lockPartner() {
+    if (D.api && typeof D.api.signOutAdmin === 'function') D.api.signOutAdmin();
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    state.orders = [];
+    state.contracts = [];
+    state.affiliateSales = [];
+    ['#kpis', '#inbox', '#acc-table tbody', '#pi-table tbody', '#pi-table tfoot', '#qr-table tbody', '#affiliate-table tbody', '#affiliate-table tfoot'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) el.innerHTML = '';
+    });
+    setAuthView(false);
+    if (pwInput) { pwInput.value = ''; pwInput.type = 'password'; }
+    if (pwToggleBtn) { pwToggleBtn.textContent = '표시'; pwToggleBtn.setAttribute('aria-pressed', 'false'); }
+    if (emailInput) emailInput.focus();
+  }
+
+  if (pwToggleBtn && pwInput) {
+    pwToggleBtn.addEventListener('click', function () {
+      var show = pwInput.type === 'password';
+      pwInput.type = show ? 'text' : 'password';
+      pwToggleBtn.textContent = show ? '숨김' : '표시';
+      pwToggleBtn.setAttribute('aria-pressed', String(show));
+    });
+  }
+
+  if (authForm && emailInput && pwInput) {
+    authForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = (emailInput.value || '').trim();
+      var val = pwInput.value || '';
+      if (authErr) { authErr.style.color = ''; authErr.textContent = ''; }
+      if (!email || !val) {
+        if (authErr) authErr.textContent = '승인된 이메일과 비밀번호를 모두 입력해 주세요.';
+        (email ? pwInput : emailInput).focus();
+        return;
+      }
+      if (!D.api || typeof D.api.signInAdmin !== 'function') {
+        if (authErr) authErr.textContent = '인증 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.';
+        return;
+      }
+      if (unlockBtn) { unlockBtn.disabled = true; unlockBtn.textContent = '보안 인증 중...'; }
+      D.api.signInAdmin(email, val).then(function () {
+        pwInput.value = '';
+        return unlockAndBoot();
+      }).catch(function (err) {
+        if (authErr) authErr.textContent = '인증 실패: ' + (err && err.message ? err.message : '이메일 또는 비밀번호를 확인해 주세요.');
+        pwInput.focus();
+        pwInput.select();
+      }).finally(function () {
+        if (unlockBtn) { unlockBtn.disabled = false; unlockBtn.textContent = '총판 보안 로그인'; }
+      });
+    });
+  }
+
+  if (recoverBtn) {
+    recoverBtn.addEventListener('click', function () {
+      var em = emailInput ? (emailInput.value || '').trim() : '';
+      if (!em) {
+        if (authErr) { authErr.style.color = ''; authErr.textContent = '먼저 위 이메일 칸에 등록된 이메일 주소를 입력한 뒤 눌러주세요.'; }
+        if (emailInput) emailInput.focus();
+        return;
+      }
+      recoverBtn.disabled = true;
+      recoverBtn.textContent = '메일 발송 중...';
+      D.api.requestAdminPasswordReset(em).then(function () {
+        if (authErr) {
+          authErr.style.color = '#0f766e';
+          authErr.textContent = '✓ ' + em + ' 주소로 비밀번호 재설정 링크를 발송했습니다. 메일함을 확인해 주세요.';
+        }
+      }).catch(function (err) {
+        if (authErr) {
+          authErr.style.color = '';
+          authErr.textContent = '발송 실패: ' + (err && err.message ? err.message : '이메일을 확인해 주세요.');
+        }
+      }).finally(function () {
+        recoverBtn.disabled = false;
+        recoverBtn.textContent = '비밀번호 재설정 메일 받기';
+      });
+    });
+  }
+
+  if (lockBtn) {
+    lockBtn.addEventListener('click', function () {
+      lockPartner();
+      toast('총판 대시보드가 로그아웃(잠금) 처리되었습니다.');
+    });
+  }
+
+  // 실시간: 본사/고객 탭 또는 다른 기기 변경 시 즉시 갱신 (인증 상태에서만)
+  window.addEventListener('storage', function (e) { if (unlocked && e.key && e.key.indexOf('dr119_') === 0) refresh(); });
+  document.addEventListener('visibilitychange', function () { if (unlocked && !document.hidden) refresh(); });
+
+  var savedSess = (D.api && typeof D.api.getAdminSession === 'function') ? D.api.getAdminSession() : null;
+  if (savedSess && savedSess.access_token) {
+    unlockAndBoot();
+  } else {
+    setAuthView(false);
+  }
+  window.__DR119_PARTNER__ = { state: state, refresh: refresh, lock: lockPartner };
 })();

@@ -50,7 +50,7 @@
 
 ### 🟠 P1 주요 결함 현황
 1. **`P1-1` 저장형 XSS 취약점**: `script.js:790-795`·`partner-apply.html:660` **✅ 수정 완료 (`e188079`)**, `auction.html:978-1084` 잔여 수정 필요.
-2. **`P1-2` 총판 대시보드(`partner.html`) 무인증 접근** (`partner.html:19-21`, `partner.js:140`): 로그인 없이 누구나 고객 연락처 조회 및 `orders` 상태 변경 가능.
+2. ~~`P1-2` 총판 대시보드(`partner.html`) 무인증 접근~~ → **✅ Supabase Auth JWT 로그인 게이트 적용 완료 (`partner.html`·`partner.js`)**
 3. **`P1-3` 카카오 폴백 무검증 파트너 코드 발급** (`partner-apply.html:544-591`): 2순위에서 Supabase `PENDING` 승인제 연동 예정.
 4. ~~`P1-4` 모바일 하단 바 `앱설치` 버튼 먹통~~ → **✅ `#mbar-install-btn` 클릭 핸들러 연결·배포 완료 (`e188079`)**
 5. ~~`P1-5` 화물 운임 계산기 `"✓ undefined"` 노출~~ → **✅ `calcFreightRate` `recommendation` 추가·배포 완료 (`e188079`)**
