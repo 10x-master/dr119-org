@@ -5,4 +5,26 @@ Disallow: /partner.html
 Disallow: /scratch/
 Disallow: /tests/
 
+User-agent: Googlebot
+Allow: /
+
+User-agent: Yeti
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
 Sitemap: https://dr119.org/sitemap.xml
+# AI Search / GEO Specification: https://dr119.org/llms.txt
