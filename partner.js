@@ -342,6 +342,54 @@
     });
   }
 
+  var findEmailBtn = $('#btn-partner-find-email');
+  var findEmailBox = $('#partner-find-email-box');
+  var findPhoneInput = $('#partner-find-phone');
+  var findSubmitBtn = $('#btn-partner-find-submit');
+  var findEmailRes = $('#partner-find-email-res');
+  if (findEmailBtn && findEmailBox) {
+    findEmailBtn.addEventListener('click', function () {
+      findEmailBox.hidden = !findEmailBox.hidden;
+      if (!findEmailBox.hidden && findPhoneInput) findPhoneInput.focus();
+    });
+  }
+  if (findSubmitBtn && findPhoneInput) {
+    findSubmitBtn.addEventListener('click', function () {
+      var ph = (findPhoneInput.value || '').trim();
+      if (findEmailRes) { findEmailRes.style.color = '#ea1917'; findEmailRes.textContent = ''; }
+      if (!ph) {
+        if (findEmailRes) findEmailRes.textContent = '등록된 휴대폰 번호를 입력해 주세요.';
+        findPhoneInput.focus();
+        return;
+      }
+      findSubmitBtn.disabled = true;
+      findSubmitBtn.textContent = '조회 중...';
+      D.api.findAccountEmailByPhone(ph).then(function (data) {
+        if (data && data.found && Array.isArray(data.accounts) && data.accounts.length) {
+          if (findEmailRes) {
+            findEmailRes.style.color = '#0f766e';
+            findEmailRes.textContent = '✓ 등록 계정: ' + data.accounts.map(function (a) {
+              return a.name + ' (' + a.masked_email + ')';
+            }).join(' / ');
+          }
+        } else {
+          if (findEmailRes) {
+            findEmailRes.style.color = '#ea1917';
+            findEmailRes.textContent = '일치하는 등록 계정이 없습니다. 본사(1661-0783)로 문의해 주세요.';
+          }
+        }
+      }).catch(function (err) {
+        if (findEmailRes) {
+          findEmailRes.style.color = '#ea1917';
+          findEmailRes.textContent = '조회 오류: ' + (err && err.message ? err.message : '잠시 후 다시 시도해 주세요.');
+        }
+      }).finally(function () {
+        findSubmitBtn.disabled = false;
+        findSubmitBtn.textContent = '이메일 조회';
+      });
+    });
+  }
+
   if (recoverBtn) {
     recoverBtn.addEventListener('click', function () {
       var em = emailInput ? (emailInput.value || '').trim() : '';

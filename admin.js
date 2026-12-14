@@ -52,7 +52,8 @@
       api.listPartnerLeads ? api.listPartnerLeads() : Promise.resolve([]),
       api.listPartnerCommunity ? api.listPartnerCommunity() : Promise.resolve([]),
       api.listTopsonicInquiries ? api.listTopsonicInquiries() : Promise.resolve([]),
-      api.listPageViews ? api.listPageViews(1000) : Promise.resolve([])
+      api.listPageViews ? api.listPageViews(1000) : Promise.resolve([]),
+      api.listAdminAccounts ? api.listAdminAccounts().catch(function () { return []; }) : Promise.resolve([])
     ]).then(function (r) {
       state.orders = r[0]; state.partners = r[1]; state.margins = r[2]; state.contracts = r[3]; state.penalties = r[4];
       state.products = r[5] || []; state.affiliateSales = r[6] || [];
@@ -60,9 +61,10 @@
       state.partnerLeads = r[9] || []; state.partnerCommunity = r[10] || [];
       state.topsonicInquiries = r[11] || [];
       state.pageViews = r[12] || [];
+      state.adminAccounts = r[13] || [];
     });
   }
-  function renderAll() { renderOrders(); renderBilling(); renderPartnerBilling(); renderRecruitBonuses(); renderMargins(); renderContracts(); renderPartners(); renderNetwork(); renderPartnerMgmt(); renderAnalytics(); renderAuctionsAdmin(); renderProducts(); renderAffiliateSales(); }
+  function renderAll() { renderOrders(); renderBilling(); renderPartnerBilling(); renderRecruitBonuses(); renderMargins(); renderContracts(); renderPartners(); renderNetwork(); renderAdminAccounts(); renderPartnerMgmt(); renderAnalytics(); renderAuctionsAdmin(); renderProducts(); renderAffiliateSales(); }
 
   /* ------------------------------------------------------------ 탭 */
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
@@ -1418,6 +1420,107 @@
       }
     });
   }
+  function renderAdminAccounts() {
+    var tb = $('#admin-accounts-table tbody');
+    if (!tb) return;
+    var list = state.adminAccounts || [];
+    var roleLabels = { HQ_ADMIN: '본사 관리자', DISTRIBUTOR: '지역 총판', DOCTOR: '수리 닥터' };
+    tb.innerHTML = list.length ? list.map(function (a) {
+      return '<tr>' +
+        '<td><span class="chip ' + (a.role === 'HQ_ADMIN' ? 'CONFIRMED' : 'COMPLETED') + '">' + esc(roleLabels[a.role] || a.role) + '</span></td>' +
+        '<td><strong>' + esc(a.name) + '</strong></td>' +
+        '<td>' + esc(a.phone) + '</td>' +
+        '<td class="mono">' + esc(a.email) + '</td>' +
+        '<td>' + esc(a.memo || '-') + '</td>' +
+        '<td><button type="button" class="btn small btn-del-admin-acc" data-id="' + esc(a.id) + '" style="color:#b91c1c;">삭제</button></td>' +
+        '</tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">등록된 관리자·총판 계정이 없습니다.</td></tr>';
+  }
+
+  var accForm = $('#admin-account-form');
+  if (accForm) {
+    accForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var payload = {
+        role: $('#acc-role') ? $('#acc-role').value : 'DISTRIBUTOR',
+        name: $('#acc-name') ? $('#acc-name').value.trim() : '',
+        phone: $('#acc-phone') ? $('#acc-phone').value.trim() : '',
+        email: $('#acc-email') ? $('#acc-email').value.trim() : '',
+        memo: $('#acc-memo') ? $('#acc-memo').value.trim() : ''
+      };
+      api.saveAdminAccount(payload).then(function () {
+        accForm.reset();
+        toast('관리자·총판 계정이 실서버에 등록되었습니다. (이메일 찾기 즉시 연동)');
+        return refresh();
+      }).catch(function (err) {
+        toast('등록 실패: ' + (err && err.message ? err.message : '입력값을 확인해 주세요.'), true);
+      });
+    });
+  }
+  var accTable = $('#admin-accounts-table');
+  if (accTable) {
+    accTable.addEventListener('click', function (e) {
+      var btn = e.target.closest('.btn-del-admin-acc');
+      if (!btn) return;
+      var id = btn.getAttribute('data-id');
+      if (!window.confirm('이 계정 정보를 목록에서 삭제할까요?')) return;
+      api.deleteAdminAccount(id).then(function () {
+        toast('계정 정보가 삭제되었습니다.');
+        return refresh();
+      }).catch(function (err) {
+        toast('삭제 실패: ' + (err && err.message ? err.message : ''), true);
+      });
+    });
+  }
+
+  var findEmailBtn = $('#btn-admin-find-email');
+  var findEmailBox = $('#admin-find-email-box');
+  var findPhoneInput = $('#admin-find-phone');
+  var findSubmitBtn = $('#btn-admin-find-submit');
+  var findEmailRes = $('#admin-find-email-res');
+  if (findEmailBtn && findEmailBox) {
+    findEmailBtn.addEventListener('click', function () {
+      findEmailBox.hidden = !findEmailBox.hidden;
+      if (!findEmailBox.hidden && findPhoneInput) findPhoneInput.focus();
+    });
+  }
+  if (findSubmitBtn && findPhoneInput) {
+    findSubmitBtn.addEventListener('click', function () {
+      var ph = (findPhoneInput.value || '').trim();
+      if (findEmailRes) { findEmailRes.style.color = '#ea1917'; findEmailRes.textContent = ''; }
+      if (!ph) {
+        if (findEmailRes) findEmailRes.textContent = '등록된 휴대폰 번호를 입력해 주세요.';
+        findPhoneInput.focus();
+        return;
+      }
+      findSubmitBtn.disabled = true;
+      findSubmitBtn.textContent = '조회 중...';
+      D.api.findAccountEmailByPhone(ph).then(function (data) {
+        if (data && data.found && Array.isArray(data.accounts) && data.accounts.length) {
+          if (findEmailRes) {
+            findEmailRes.style.color = '#0f766e';
+            findEmailRes.textContent = '✓ 등록 계정: ' + data.accounts.map(function (a) {
+              return a.name + ' (' + a.masked_email + ')';
+            }).join(' / ');
+          }
+        } else {
+          if (findEmailRes) {
+            findEmailRes.style.color = '#ea1917';
+            findEmailRes.textContent = '일치하는 등록 계정이 없습니다. 본사(1661-0783)로 문의해 주세요.';
+          }
+        }
+      }).catch(function (err) {
+        if (findEmailRes) {
+          findEmailRes.style.color = '#ea1917';
+          findEmailRes.textContent = '조회 오류: ' + (err && err.message ? err.message : '잠시 후 다시 시도해 주세요.');
+        }
+      }).finally(function () {
+        findSubmitBtn.disabled = false;
+        findSubmitBtn.textContent = '이메일 조회';
+      });
+    });
+  }
+
   var recoverBtn = $('#btn-admin-recover');
   if (recoverBtn) {
     recoverBtn.addEventListener('click', function () {

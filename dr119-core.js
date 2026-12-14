@@ -731,6 +731,63 @@
       });
     },
 
+    findAccountEmailByPhone: function (phone) {
+      var digits = String(phone || '').replace(/[^0-9]/g, '');
+      if (digits.length < 10) {
+        return Promise.reject(new Error('등록된 휴대폰 번호 10~11자리를 정확히 입력해 주세요.'));
+      }
+      return fetch(SUPABASE_URL + '/rest/v1/rpc/find_account_email_by_phone', {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ p_phone: digits })
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (!res.ok) {
+            throw new Error(data.message || data.hint || '이메일 조회에 실패했습니다.');
+          }
+          return data || { found: false, accounts: [] };
+        });
+      });
+    },
+
+    listAdminAccounts: function () {
+      if (!useRemoteDB()) return Promise.resolve([]);
+      return sbFetch('admin_accounts?select=*&order=created_at.asc').then(function (rows) {
+        return Array.isArray(rows) ? rows : [];
+      });
+    },
+
+    saveAdminAccount: function (acc) {
+      if (!acc || !acc.name || !acc.phone || !acc.email) {
+        return Promise.reject(new Error('성함(업체명), 휴대폰 번호, 이메일을 모두 입력해 주세요.'));
+      }
+      var row = {
+        role: acc.role || 'DISTRIBUTOR',
+        name: String(acc.name).trim(),
+        phone: String(acc.phone).trim(),
+        email: String(acc.email).trim().toLowerCase(),
+        memo: String(acc.memo || '').trim()
+      };
+      return sbFetch('admin_accounts', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: row
+      }).then(function (rows) {
+        return Array.isArray(rows) ? rows[0] : rows;
+      });
+    },
+
+    deleteAdminAccount: function (id) {
+      if (!id) return Promise.reject(new Error('삭제할 계정 ID가 없습니다.'));
+      return sbFetch('admin_accounts?id=eq.' + encodeURIComponent(id), {
+        method: 'DELETE'
+      });
+    },
+
     // --- 주문 ---
     submitOrder: function (payload) {
       if (useRemoteDB()) {
