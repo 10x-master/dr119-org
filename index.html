@@ -52,6 +52,52 @@
   }
   </script>
 
+  <!-- JSON-LD: Organization + sameAs (네이버 공식 연관 채널 & 브랜드 신뢰도 마크업) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "초음파닥터119",
+    "alternateName": "중소기업사업전환지원단",
+    "url": "https://dr119.org/",
+    "logo": "https://dr119.org/icons/dr119-kakao-mascot-640.png",
+    "telephone": "+82-1661-0783",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "장량로 177, 2층 전관",
+      "addressLocality": "포항시 북구",
+      "addressRegion": "경상북도",
+      "addressCountry": "KR"
+    },
+    "sameAs": [
+      "https://pf.kakao.com/_VpgeX",
+      "https://www.youtube.com/watch?v=qupKrZxETnQ",
+      "https://bvot.org",
+      "https://today.or.kr",
+      "https://k-aisa.or.kr"
+    ]
+  }
+  </script>
+
+  <!-- JSON-LD: SiteNavigationElement (네이버·구글 하위 분류 사이트링크 최적화) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "name": "초음파닥터119 주요 서비스 분류",
+    "itemListElement": [
+      { "@type": "SiteNavigationElement", "position": 1, "name": "1분 간편 수리 접수", "url": "https://dr119.org/#repair-form" },
+      { "@type": "SiteNavigationElement", "position": 2, "name": "업소용 수리·진동자 교체 가이드", "url": "https://dr119.org/repair-guide.html" },
+      { "@type": "SiteNavigationElement", "position": 3, "name": "오픈 한정 모델 특가", "url": "https://dr119.org/event-limited.html" },
+      { "@type": "SiteNavigationElement", "position": 4, "name": "현장 수리·설치 포트폴리오", "url": "https://dr119.org/portfolio.html" },
+      { "@type": "SiteNavigationElement", "position": 5, "name": "주방설비·인테리어 역경매", "url": "https://dr119.org/auction.html" },
+      { "@type": "SiteNavigationElement", "position": 6, "name": "무자본 영업 파트너 신청", "url": "https://dr119.org/partner-apply.html" },
+      { "@type": "SiteNavigationElement", "position": 7, "name": "인테리어업체 파트너 제안", "url": "https://dr119.org/interior-partner.html" },
+      { "@type": "SiteNavigationElement", "position": 8, "name": "브랜드 소개·기술자문", "url": "https://dr119.org/story.html" }
+    ]
+  }
+  </script>
+
   <!-- JSON-LD: Service (Transparent Parts + Standardized Labor) -->
   <script type="application/ld+json">
   {
