@@ -662,13 +662,16 @@
       if (!cleanEmail || cleanEmail.indexOf('@') < 1) {
         return Promise.reject(new Error('비밀번호 재설정 링크를 받을 관리자 이메일을 입력해 주세요.'));
       }
+      var redirectTo = (typeof window !== 'undefined' && window.location)
+        ? (window.location.origin + window.location.pathname)
+        : 'https://www.dr119.org/admin.html';
       return fetch(SUPABASE_URL + '/auth/v1/recover', {
         method: 'POST',
         headers: {
           apikey: SUPABASE_ANON_KEY,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ email: cleanEmail })
+        body: JSON.stringify({ email: cleanEmail, redirect_to: redirectTo })
       }).then(function (res) {
         if (!res.ok) {
           return res.json().catch(function () { return {}; }).then(function (d) {
@@ -676,6 +679,55 @@
           });
         }
         return { ok: true, email: cleanEmail };
+      });
+    },
+
+    consumeRecoveryHash: function () {
+      if (typeof window === 'undefined' || !window.location || !window.location.hash) return null;
+      var raw = window.location.hash.replace(/^#/, '');
+      if (!raw || raw.indexOf('access_token=') === -1) return null;
+      var params = new URLSearchParams(raw);
+      var accessToken = params.get('access_token');
+      var refreshToken = params.get('refresh_token') || '';
+      var expiresIn = Number(params.get('expires_in') || 3600);
+      var type = params.get('type') || '';
+      if (!accessToken) return null;
+      setSbAuthSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        expires_in: expiresIn,
+        user: { email: '' }
+      });
+      try {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      } catch (e) {}
+      return { isRecovery: type === 'recovery', session: getSbAuthSession() };
+    },
+
+    updateAdminPassword: function (newPassword) {
+      var pw = String(newPassword || '');
+      if (pw.length < 6) {
+        return Promise.reject(new Error('새 비밀번호는 최소 6자 이상으로 입력해 주세요.'));
+      }
+      var sess = getSbAuthSession();
+      if (!sess || !sess.access_token) {
+        return Promise.reject(new Error('로그인 세션이 없습니다. 먼저 로그인하거나 메일의 재설정 링크로 접속해 주세요.'));
+      }
+      return fetch(SUPABASE_URL + '/auth/v1/user', {
+        method: 'PUT',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: 'Bearer ' + sess.access_token,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ password: pw })
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (!res.ok) {
+            throw new Error(data.msg || data.message || data.error_description || '비밀번호 변경에 실패했습니다.');
+          }
+          return { ok: true, user: data };
+        });
       });
     },
 

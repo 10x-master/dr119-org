@@ -26,10 +26,30 @@
         <button role="tab" class="tab" aria-selected="false" aria-controls="tab-products" id="t-products">제휴사 상품·1년 수익 배분</button>
       </nav>
       <span class="spacer"></span>
+      <button type="button" class="btn small" id="btn-admin-changepw" hidden>비밀번호 변경</button>
       <button type="button" class="btn small" id="btn-admin-lock" hidden>관리자 잠금</button>
       <a class="topbar-link" href="index.html">고객 페이지 →</a>
     </div>
   </header>
+
+  <!-- 비밀번호 변경 모달 (로그인 후 또는 이메일 재설정 링크 접속 시) -->
+  <div id="admin-pw-modal" hidden style="position:fixed;inset:0;z-index:100;background:rgba(17,17,17,0.5);display:none;align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:420px;background:#ffffff;padding:28px 24px;border-radius:12px;">
+      <h2 style="margin:0 0 8px;font-size:1.18rem;font-weight:900;color:#111111;">관리자 비밀번호 변경</h2>
+      <p id="admin-pw-modal-desc" style="margin:0 0 16px;font-size:0.86rem;color:#555555;line-height:1.5;">임시 비밀번호로 로그인하셨거나 비밀번호를 변경하시려면 새 비밀번호(6자 이상)를 입력해 주세요.</p>
+      <form id="admin-pw-change-form" novalidate>
+        <label for="admin-new-pw" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px;">새 비밀번호 (6자 이상)</label>
+        <input type="password" id="admin-new-pw" autocomplete="new-password" placeholder="새 비밀번호 입력" required style="width:100%;height:42px;padding:0 12px;border:1px solid #d4d4d4;border-radius:8px;margin-bottom:12px;font-size:0.94rem;">
+        <label for="admin-new-pw2" style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px;">새 비밀번호 확인</label>
+        <input type="password" id="admin-new-pw2" autocomplete="new-password" placeholder="새 비밀번호 다시 입력" required style="width:100%;height:42px;padding:0 12px;border:1px solid #d4d4d4;border-radius:8px;margin-bottom:10px;font-size:0.94rem;">
+        <p id="admin-pw-change-msg" role="alert" style="margin:0 0 12px;font-size:0.84rem;font-weight:700;color:#ea1917;min-height:18px;"></p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" class="btn" id="btn-admin-pw-cancel">닫기</button>
+          <button type="submit" class="btn primary" id="btn-admin-pw-save">새 비밀번호 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- ===================== 본사 관리자 비밀번호 잠금 화면 ===================== -->
   <section id="admin-auth-gate" class="auth-gate" aria-labelledby="auth-title">

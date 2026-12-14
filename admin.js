@@ -1285,6 +1285,15 @@
   var adminNav = $('#admin-nav');
   var adminMain = $('#admin-main');
   var lockBtn = $('#btn-admin-lock');
+  var changePwBtn = $('#btn-admin-changepw');
+  var pwModal = $('#admin-pw-modal');
+  var pwModalDesc = $('#admin-pw-modal-desc');
+  var pwChangeForm = $('#admin-pw-change-form');
+  var newPwInput = $('#admin-new-pw');
+  var newPw2Input = $('#admin-new-pw2');
+  var pwChangeMsg = $('#admin-pw-change-msg');
+  var pwCancelBtn = $('#btn-admin-pw-cancel');
+  var pwSaveBtn = $('#btn-admin-pw-save');
   var authForm = $('#admin-auth-form');
   var emailInput = $('#admin-email');
   var pwInput = $('#admin-pw');
@@ -1292,11 +1301,26 @@
   var authErr = $('#admin-auth-error');
   var unlockBtn = $('#btn-admin-unlock');
 
+  function openPwModal(customDesc) {
+    if (!pwModal) return;
+    if (pwModalDesc && customDesc) pwModalDesc.textContent = customDesc;
+    if (pwChangeMsg) { pwChangeMsg.style.color = '#ea1917'; pwChangeMsg.textContent = ''; }
+    if (newPwInput) newPwInput.value = '';
+    if (newPw2Input) newPw2Input.value = '';
+    pwModal.hidden = false;
+    pwModal.style.display = 'flex';
+    if (newPwInput) newPwInput.focus();
+  }
+  function closePwModal() {
+    if (pwModal) { pwModal.hidden = true; pwModal.style.display = 'none'; }
+  }
+
   function setAuthView(ok) {
     unlocked = !!ok;
     if (authGate) authGate.hidden = unlocked;
     if (adminNav) adminNav.hidden = !unlocked;
     if (adminMain) adminMain.hidden = !unlocked;
+    if (changePwBtn) changePwBtn.hidden = !unlocked;
     if (lockBtn) {
       lockBtn.hidden = !unlocked;
       var sbSess = (D.api && D.api.getAdminSession) ? D.api.getAdminSession() : null;
@@ -1422,8 +1446,49 @@
     });
   }
 
+  if (changePwBtn) {
+    changePwBtn.addEventListener('click', function () {
+      openPwModal('임시 비밀번호로 로그인하셨거나 비밀번호를 변경하시려면 새 비밀번호(6자 이상)를 입력해 주세요.');
+    });
+  }
+  if (pwCancelBtn) {
+    pwCancelBtn.addEventListener('click', closePwModal);
+  }
+  if (pwChangeForm) {
+    pwChangeForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var p1 = newPwInput ? newPwInput.value : '';
+      var p2 = newPw2Input ? newPw2Input.value : '';
+      if (pwChangeMsg) { pwChangeMsg.style.color = '#ea1917'; pwChangeMsg.textContent = ''; }
+      if (p1.length < 6) {
+        if (pwChangeMsg) pwChangeMsg.textContent = '새 비밀번호는 6자 이상 입력해 주세요.';
+        if (newPwInput) newPwInput.focus();
+        return;
+      }
+      if (p1 !== p2) {
+        if (pwChangeMsg) pwChangeMsg.textContent = '새 비밀번호와 확인 입력이 일치하지 않습니다.';
+        if (newPw2Input) newPw2Input.focus();
+        return;
+      }
+      if (pwSaveBtn) { pwSaveBtn.disabled = true; pwSaveBtn.textContent = '저장 중...'; }
+      D.api.updateAdminPassword(p1).then(function () {
+        if (pwChangeMsg) {
+          pwChangeMsg.style.color = '#0f766e';
+          pwChangeMsg.textContent = '✓ 새 비밀번호로 안전하게 변경되었습니다!';
+        }
+        toast('관리자 비밀번호가 변경되었습니다.');
+        setTimeout(closePwModal, 900);
+      }).catch(function (err) {
+        if (pwChangeMsg) pwChangeMsg.textContent = '변경 실패: ' + (err && err.message ? err.message : '다시 시도해 주세요.');
+      }).finally(function () {
+        if (pwSaveBtn) { pwSaveBtn.disabled = false; pwSaveBtn.textContent = '새 비밀번호 저장'; }
+      });
+    });
+  }
+
   if (lockBtn) {
     lockBtn.addEventListener('click', function () {
+      closePwModal();
       lockAdmin();
       toast('본사 관리자 모드가 로그아웃(잠금) 처리되었습니다.');
     });
@@ -1437,10 +1502,14 @@
     if (unlocked && !document.hidden) safeRefresh();
   });
 
+  var recoveryInfo = (D.api && typeof D.api.consumeRecoveryHash === 'function') ? D.api.consumeRecoveryHash() : null;
   var savedSbSess = (D.api && D.api.getAdminSession) ? D.api.getAdminSession() : null;
   var savedAuth = null;
   try { savedAuth = sessionStorage.getItem(D.ADMIN_SESSION_KEY); } catch (e) {}
-  if (savedSbSess || D.verifyAdminToken(savedAuth)) {
+  if (recoveryInfo && recoveryInfo.session) {
+    unlockAndBoot();
+    openPwModal('이메일 재설정 링크로 인증되었습니다. 지금 원하시는 새 비밀번호(6자 이상)를 입력해 저장해 주세요.');
+  } else if (savedSbSess || D.verifyAdminToken(savedAuth)) {
     unlockAndBoot();
   } else {
     setAuthView(false);

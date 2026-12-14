@@ -241,6 +241,15 @@
   var partnerMain = $('#partner-main');
   var partnerWho = $('#partner-who');
   var lockBtn = $('#btn-partner-lock');
+  var changePwBtn = $('#btn-partner-changepw');
+  var pwModal = $('#partner-pw-modal');
+  var pwModalDesc = $('#partner-pw-modal-desc');
+  var pwChangeForm = $('#partner-pw-change-form');
+  var newPwInput = $('#partner-new-pw');
+  var newPw2Input = $('#partner-new-pw2');
+  var pwChangeMsg = $('#partner-pw-change-msg');
+  var pwCancelBtn = $('#btn-partner-pw-cancel');
+  var pwSaveBtn = $('#btn-partner-pw-save');
   var authForm = $('#partner-auth-form');
   var emailInput = $('#partner-email');
   var pwInput = $('#partner-pw');
@@ -249,11 +258,26 @@
   var unlockBtn = $('#btn-partner-unlock');
   var recoverBtn = $('#btn-partner-recover');
 
+  function openPwModal(customDesc) {
+    if (!pwModal) return;
+    if (pwModalDesc && customDesc) pwModalDesc.textContent = customDesc;
+    if (pwChangeMsg) { pwChangeMsg.style.color = '#ea1917'; pwChangeMsg.textContent = ''; }
+    if (newPwInput) newPwInput.value = '';
+    if (newPw2Input) newPw2Input.value = '';
+    pwModal.hidden = false;
+    pwModal.style.display = 'flex';
+    if (newPwInput) newPwInput.focus();
+  }
+  function closePwModal() {
+    if (pwModal) { pwModal.hidden = true; pwModal.style.display = 'none'; }
+  }
+
   function setAuthView(ok) {
     unlocked = !!ok;
     if (authGate) authGate.hidden = unlocked;
     if (partnerMain) partnerMain.hidden = !unlocked;
     if (partnerWho) partnerWho.hidden = !unlocked;
+    if (changePwBtn) changePwBtn.hidden = !unlocked;
     if (lockBtn) lockBtn.hidden = !unlocked;
   }
 
@@ -345,8 +369,49 @@
     });
   }
 
+  if (changePwBtn) {
+    changePwBtn.addEventListener('click', function () {
+      openPwModal('임시 비밀번호로 접속하셨거나 비밀번호를 바꾸시려면 새 비밀번호(6자 이상)를 입력해 주세요.');
+    });
+  }
+  if (pwCancelBtn) {
+    pwCancelBtn.addEventListener('click', closePwModal);
+  }
+  if (pwChangeForm) {
+    pwChangeForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var p1 = newPwInput ? newPwInput.value : '';
+      var p2 = newPw2Input ? newPw2Input.value : '';
+      if (pwChangeMsg) { pwChangeMsg.style.color = '#ea1917'; pwChangeMsg.textContent = ''; }
+      if (p1.length < 6) {
+        if (pwChangeMsg) pwChangeMsg.textContent = '새 비밀번호는 6자 이상 입력해 주세요.';
+        if (newPwInput) newPwInput.focus();
+        return;
+      }
+      if (p1 !== p2) {
+        if (pwChangeMsg) pwChangeMsg.textContent = '새 비밀번호와 확인 입력이 일치하지 않습니다.';
+        if (newPw2Input) newPw2Input.focus();
+        return;
+      }
+      if (pwSaveBtn) { pwSaveBtn.disabled = true; pwSaveBtn.textContent = '저장 중...'; }
+      D.api.updateAdminPassword(p1).then(function () {
+        if (pwChangeMsg) {
+          pwChangeMsg.style.color = '#0f766e';
+          pwChangeMsg.textContent = '✓ 새 비밀번호로 안전하게 변경되었습니다!';
+        }
+        toast('비밀번호가 변경되었습니다.');
+        setTimeout(closePwModal, 900);
+      }).catch(function (err) {
+        if (pwChangeMsg) pwChangeMsg.textContent = '변경 실패: ' + (err && err.message ? err.message : '다시 시도해 주세요.');
+      }).finally(function () {
+        if (pwSaveBtn) { pwSaveBtn.disabled = false; pwSaveBtn.textContent = '새 비밀번호 저장'; }
+      });
+    });
+  }
+
   if (lockBtn) {
     lockBtn.addEventListener('click', function () {
+      closePwModal();
       lockPartner();
       toast('총판 대시보드가 로그아웃(잠금) 처리되었습니다.');
     });
@@ -356,8 +421,12 @@
   window.addEventListener('storage', function (e) { if (unlocked && e.key && e.key.indexOf('dr119_') === 0) refresh(); });
   document.addEventListener('visibilitychange', function () { if (unlocked && !document.hidden) refresh(); });
 
+  var recoveryInfo = (D.api && typeof D.api.consumeRecoveryHash === 'function') ? D.api.consumeRecoveryHash() : null;
   var savedSess = (D.api && typeof D.api.getAdminSession === 'function') ? D.api.getAdminSession() : null;
-  if (savedSess && savedSess.access_token) {
+  if (recoveryInfo && recoveryInfo.session) {
+    unlockAndBoot();
+    openPwModal('이메일 재설정 링크로 인증되었습니다. 지금 원하시는 새 비밀번호(6자 이상)를 입력해 저장해 주세요.');
+  } else if (savedSess && savedSess.access_token) {
     unlockAndBoot();
   } else {
     setAuthView(false);
