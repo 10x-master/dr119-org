@@ -1,6 +1,24 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+  <!-- Google tag (gtag.js) - GA4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-79M0SJC9R2"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-79M0SJC9R2');
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      var href = a.getAttribute('href') || '';
+      if (href.indexOf('tel:') === 0) {
+        gtag('event', 'click_call', { event_category: 'contact', event_label: href });
+      } else if (href.indexOf('pf.kakao.com') !== -1) {
+        gtag('event', 'click_kakao', { event_category: 'contact', event_label: href });
+      }
+    });
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dr.119 초음파 세척기 수리센터 | 유튜브 쇼츠(YouTube Shorts) 미리보기 · 업로드 키트</title>
