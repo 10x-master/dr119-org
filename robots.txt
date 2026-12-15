@@ -11,10 +11,16 @@ Allow: /
 User-agent: Yeti
 Allow: /
 
+User-agent: Daumoa
+Allow: /
+
 User-agent: GPTBot
 Allow: /
 
 User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
 Allow: /
 
 User-agent: PerplexityBot
@@ -23,8 +29,15 @@ Allow: /
 User-agent: ClaudeBot
 Allow: /
 
+User-agent: anthropic-ai
+Allow: /
+
 User-agent: Google-Extended
 Allow: /
 
+User-agent: Applebot-Extended
+Allow: /
+
 Sitemap: https://dr119.org/sitemap.xml
-# AI Search / GEO Specification: https://dr119.org/llms.txt
+# AI Search / AEO / GEO Specification: https://dr119.org/llms.txt
+# Full AI Knowledge Base: https://dr119.org/llms-full.txt
