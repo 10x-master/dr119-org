@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>초음파닥터119 V2 PRO 16:9 롱폼 렌더러</title>
+  <style>html, body { margin: 0; padding: 0; background: #0f172a; overflow: hidden; } canvas { display: block; }</style>
+</head>
+<body>
+<canvas id="cv" width="1280" height="720"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d', { alpha: false }), W = 1280, H = 720;
+  const FONT = '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+  const imgs = {};
+  let timeline = null, videoEncoder = null, encodedVideoChunks = [], keyIndices = [], avcCBase64 = '', sampleIdx = 0;
+
+  const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const load = (u) => new Promise((r) => { const i = new Image(); i.onload = () => r(i.naturalWidth > 0 ? i : null); i.onerror = () => r(null); i.src = u + '?t=' + Date.now(); });
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  const eOut = (t) => { t = clamp(t); return 1 - Math.pow(1 - t, 3); };
+  const eBack = (t) => { t = clamp(t); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath(); };
+
+  window.__encodeAudio = async (wavUrl) => {
+    const ab = await (await fetch(wavUrl)).arrayBuffer(), dv = new DataView(ab), sr = dv.getUint32(24, true), ch = dv.getUint16(22, true), tot = Math.floor((ab.byteLength - 44) / (ch * 2));
+    const samples = []; let asc = btoa(String.fromCharCode(0x11, 0x90));
+    const ae = new AudioEncoder({
+      output(c, m) {
+        if (m?.decoderConfig?.description) { const d = m.decoderConfig.description; asc = b64(d instanceof ArrayBuffer ? new Uint8Array(d) : new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); }
+        const o = new Uint8Array(c.byteLength); c.copyTo(o); samples.push(b64(o));
+      }, error(e) { console.error(e); }
+    });
+    ae.configure({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, bitrate: 128000 });
+    for (let off = 0; off < tot; off += 4096) {
+      const fr = Math.min(4096, tot - off), f = new Float32Array(fr * ch);
+      for (let i = 0; i < fr * ch; i++) f[i] = dv.getInt16(44 + (off * ch + i) * 2, true) / 32768;
+      const ad = new AudioData({ format: 'f32', sampleRate: sr, numberOfFrames: fr, numberOfChannels: ch, timestamp: Math.round((off / sr) * 1e6), data: f });
+      ae.encode(ad); ad.close();
+    }
+    await ae.flush(); ae.close(); return { samples, ascBase64: asc };
+  };
+
+  window.__initRenderer = async (tl) => {
+    timeline = tl;
+    const map = {
+      p1: '/photo/orion_1.jpg',
+      p2: '/photo/orion_3.jpg',
+      p3: '/photo/orion_2.jpg',
+      p4: '/img/dr119-limited-model.jpg',
+      p5: '/img/topsonic-home-sink.jpg',
+      logo: '/icon/dr119-kakao-mascot-640.png'
+    };
+    const st = {};
+    for (const [k, v] of Object.entries(map)) { imgs[k] = await load(v); st[k] = imgs[k] ? `${imgs[k].naturalWidth}x${imgs[k].naturalHeight}` : 'FAIL'; }
+    encodedVideoChunks = []; keyIndices = []; sampleIdx = 0;
+    videoEncoder = new VideoEncoder({
+      output(c, m) {
+        if (m?.decoderConfig?.description) { const d = m.decoderConfig.description; avcCBase64 = b64(d instanceof ArrayBuffer ? new Uint8Array(d) : new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); }
+        const o = new Uint8Array(c.byteLength); c.copyTo(o);
+        if (c.type === 'key') keyIndices.push(sampleIdx);
+        encodedVideoChunks.push(b64(o)); sampleIdx++;
+      }, error(e) { console.error(e); }
+    });
+    videoEncoder.configure({ codec: 'avc1.640028', width: W, height: H, bitrate: 3400000, framerate: tl.fps, avc: { format: 'avc' } });
+    return st;
+  };
+
+  const SLIDES = [
+    {
+      kicker: 'BREAKING · 영업의 판이 바뀌고 있습니다',
+      h1: '매달 0부터 뛰는 영업은 끝!',
+      h2: '자동 확장형 평생 수익 파이프라인',
+      cards: ['① 1회 QR 부착 → AS·신제품·역경매 평생 자동 정산', '② 소개한 하위 파트너 매출까지 자동 확장 구조', '③ 지금 전국 신청 급증 · 먼저 선점하는 사람이 우위!'],
+      imgKey: 'p1', badge: '업소용 초음파세척기 핵심 진동자·히터',
+      subs: ['아직도 매달 0부터 다시 발로 뛰는 영업을 하고 계신가요?', '지금 전국에서 신청이 몰리는 자동 확장형 평생 수익 파이프라인!', '초음파닥터119의 3가지 핵심 수익 구조와 선점 이유를 지금 공개합니다']
+    },
+    {
+      kicker: 'STRUCTURE 01 · 지속 가능한 자동 확장형 수익 구조',
+      h1: '한 번 붙인 QR 스티커가',
+      h2: '평생 수익을 자동으로 만듭니다',
+      cards: ['매장 1곳 QR 등록 → 수리·부품·교체 시 내 코드 자동 귀속', '전용 미니홈피(p.html)로 비대면 24시간 고객 접수', '내가 소개한 하위 파트너 실적까지 지속 확장 정산'],
+      imgKey: 'p2', badge: '프리미엄 빌트인 초음파세척기 라인업',
+      subs: ['일반 영업은 한 번 팔고 끝나지만 초음파닥터119는 완전히 다릅니다', '매장에 내 전용 QR 스티커만 붙여 두면 수리·교체·역경매마다 평생 정산!', '여기에 내가 소개한 하위 파트너 매출까지 자동으로 확장되는 구조입니다']
+    },
+    {
+      kicker: 'STRUCTURE 02 · 원청 ODM 기술력 & 압도적 가격 경쟁력',
+      h1: '최신형 업소용 초음파세척기',
+      h2: '350만원부터 (설치비 포함 · 2년 AS)',
+      cards: ['포항 자체 양산 공장 원청 설계·조립 기술력 보유', '제조사 폐업·단종 타사 기기까지 부품 실비·표준 공임 복원', '한정 특판 350만원~(설치비 포함·2년 AS)으로 영업 성사율 극대화'],
+      imgKey: 'p4', badge: 'DR119 최신형 한정모델 350만원~ (설치비 포함)',
+      subs: ['포항 자체 양산 공장에서 직접 설계·조립하는 압도적 원청 기술력!', '제조사 폐업·단종 세척기까지 부품 실비와 표준 공임으로 신품급 복원합니다', '최신형 업소용 한정 모델은 설치비 포함 350만원부터 · 2년 무상 AS 보장!']
+    },
+    {
+      kicker: 'STRUCTURE 03 · 자본금 0원으로 5대 수익 시장 동시 공략',
+      h1: '재고 0 · 매장 0 · 초기비용 0원',
+      h2: '내 미니홈피 하나로 5대 사업 연결',
+      cards: ['① 업소용 초음파 수리·재생 + ② 신제품 특판(350만원~)', '③ 가정용 포플(FORPLE) 인테리어업체 납품', '④ 전국 주방설비·인테리어 최저가 역경매 수익 쉐어링'],
+      imgKey: 'p3', badge: '가정용·주방 인테리어 초음파세척기 시장 확장',
+      subs: ['자본금 0원으로 5대 수익 시장을 한 번에 잡을 수 있습니다', '업소용 수리·신제품은 물론 가정용 포플 인테리어 납품과 주방설비 역경매까지!', '재고도, 매장도, 초기 비용도 없이 내 전용 미니홈피 하나로 연결됩니다']
+    },
+    {
+      kicker: 'GOLDEN TIME · 지금 선점해야 하는 결정적 이유',
+      h1: '전국 파트너·인테리어업체 신청 급증',
+      h2: '먼저 선점한 사람이 지역을 가져갑니다',
+      cards: ['최초 등록 QR 기준 영구 고객 귀속 시스템 적용', '가까운 식당·카페·지인·인테리어업체부터 지금 바로 선점', '망설이는 사이 다른 파트너가 내 주변 매장을 먼저 등록합니다'],
+      imgKey: 'p5', badge: '전국 현장 수리·설치 실증 네트워크 확대 중',
+      subs: ['지금이 가장 중요한 골든타임입니다 — 전국 파트너 신청이 빠르게 늘고 있습니다', '먼저 내 주변 식당과 지인 매장에 QR을 선점해 두는 사람이 영구 고객 우위를 가져갑니다', '망설이는 사이 다른 파트너가 먼저 선점합니다 — 지금 바로 시작하세요']
+    },
+    {
+      kicker: 'START IN 10 SECONDS · 무료 영업코드 즉시 발급',
+      h1: 'dr119.org 파트너 신청 10초 완료',
+      h2: '대표전화 1661-0783 · cyshop@naver.com',
+      cards: ['접속: https://dr119.org/partner-apply.html (10초 무료 발급)', '전용 영업코드 + 미니홈피 + QR 스티커 키트 즉시 지원', '주관: 중소기업사업전환지원단 · 상담 ☎ 1661-0783'],
+      imgKey: 'p1', badge: '중소기업사업전환지원단 × 초음파닥터119',
+      subs: ['지금 dr119.org에서 10초 만에 내 전용 영업코드와 미니홈피를 무료 발급받으세요', '사업 문의 및 파트너 상담: 대표전화 1661-0783 · 메일 cyshop@naver.com', '중소기업사업전환지원단 초음파닥터119 — 자동 확장형 평생 수익 파트너십']
+    }
+  ];
+
+  function drawCoverKenBurns(im, x, y, w, h, prog) {
+    if (!im) return;
+    ctx.save(); rr(x, y, w, h, 24); ctx.clip();
+    const zoom = 1.03 + prog * 0.08;
+    const ir = im.naturalWidth / im.naturalHeight, br = w / h;
+    let dw, dh;
+    if (ir > br) { dh = h * zoom; dw = dh * ir; } else { dw = w * zoom; dh = dw / ir; }
+    const dx = x + (w - dw) / 2 - (prog - 0.5) * 18;
+    const dy = y + (h - dh) / 2;
+    ctx.drawImage(im, dx, dy, dw, dh);
+    // Subtle dark vignette at bottom for caption readability
+    const vg = ctx.createLinearGradient(0, y + h - 110, 0, y + h);
+    vg.addColorStop(0, 'rgba(2,6,23,0)'); vg.addColorStop(1, 'rgba(2,6,23,0.86)');
+    ctx.fillStyle = vg; ctx.fillRect(x, y + h - 110, w, 110);
+    ctx.restore();
+  }
+
+  function drawFrame(f) {
+    const t = f / timeline.fps;
+    let si = timeline.scenes.length - 1;
+    for (let i = 0; i < timeline.scenes.length; i++) if (t < timeline.scenes[i].end) { si = i; break; }
+    const sc = timeline.scenes[si], lt = Math.max(0, t - sc.start), pr = clamp(lt / Math.max(0.1, sc.end - sc.start));
+    const sl = SLIDES[si];
+
+    // 1) Executive Dark Studio Gradient
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#090D16'); g.addColorStop(0.55, '#111827'); g.addColorStop(1, '#1E1B4B');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // Subtle red/gold accent glow
+    const rad = ctx.createRadialGradient(W * 0.78, H * 0.35, 30, W * 0.78, H * 0.35, 420);
+    rad.addColorStop(0, 'rgba(234, 25, 23, 0.22)'); rad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rad; ctx.fillRect(0, 0, W, H);
+
+    // Progress bar (Dr.119 signature red)
+    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(0, 0, W, 6);
+    ctx.fillStyle = '#EA1917'; ctx.fillRect(0, 0, Math.round(W * (t / timeline.totalSec)), 6);
+
+    // Top broadcast header
+    ctx.fillStyle = '#EA1917'; rr(48, 24, 178, 34, 17); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '900 16px ' + FONT; ctx.textAlign = 'center';
+    ctx.fillText('초음파닥터119', 137, 47);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#FACC15'; ctx.font = '900 16px ' + FONT;
+    ctx.fillText('자동 확장형 평생 수익 파트너십 공식 가이드', 240, 47);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#94A3B8'; ctx.font = '700 14px ' + FONT;
+    ctx.fillText('중소기업사업전환지원단 · ☎ 1661-0783 · cyshop@naver.com', W - 48, 47);
+    ctx.textAlign = 'left';
+
+    // Left column (strict width <= 630 so ZERO overlap with right photo at x=708)
+    const enter = eOut(lt / 0.45);
+    ctx.save(); ctx.globalAlpha = enter;
+    ctx.fillStyle = '#FACC15'; ctx.font = '900 16px ' + FONT;
+    ctx.fillText(sl.kicker, 48, 98 + (1 - enter) * -16, 630);
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '900 37px ' + FONT;
+    ctx.fillText(sl.h1, 48, 148 + (1 - enter) * -16, 630);
+    ctx.fillStyle = '#FACC15'; ctx.font = '900 35px ' + FONT;
+    ctx.fillText(sl.h2, 48, 198 + (1 - enter) * -16, 630);
+
+    sl.cards.forEach((txt, ci) => {
+      const cp = eBack(clamp((lt - 0.35 - ci * 0.45) / 0.4));
+      const cy = 248 + ci * 102;
+      ctx.save(); ctx.translate(48, cy); ctx.scale(0.95 + 0.05 * cp, 0.95 + 0.05 * cp); ctx.globalAlpha = Math.min(1, cp);
+      ctx.fillStyle = ci === 0 ? 'rgba(234,25,23,0.16)' : 'rgba(255,255,255,0.08)';
+      rr(0, 0, 630, 84, 18); ctx.fill();
+      ctx.strokeStyle = ci === 0 ? '#EA1917' : 'rgba(255,255,255,0.16)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#F8FAFC'; ctx.font = '800 19px ' + FONT;
+      ctx.fillText(txt, 22, 49, 586);
+      ctx.restore();
+    });
+    ctx.restore();
+
+    // Right column: High-res real commercial ultrasonic dishwasher photo with Ken Burns motion!
+    const rx = 708, ry = 88, rw = 524, rh = 476;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 16;
+    ctx.fillStyle = '#0B1120'; rr(rx, ry, rw, rh, 26); ctx.fill(); ctx.restore();
+    drawCoverKenBurns(imgs[sl.imgKey], rx + 4, ry + 4, rw - 8, rh - 8, pr);
+    ctx.strokeStyle = 'rgba(250,204,21,0.55)'; ctx.lineWidth = 3; rr(rx + 2, ry + 2, rw - 4, rh - 4, 25); ctx.stroke();
+
+    // Photo caption bar
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '900 18px ' + FONT; ctx.textAlign = 'center';
+    ctx.fillText(sl.badge, rx + rw / 2, ry + rh - 24, rw - 40);
+
+    // Small Dr.119 badge top-right of photo
+    const lg = imgs.logo;
+    if (lg) {
+      const s = 74, lx = rx + rw - 92, ly = ry + 18;
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(lx + s / 2, ly + s / 2, s / 2, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(lx + s / 2, ly + s / 2, s / 2 - 3, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(lg, lx + 4, ly + 4, s - 8, s - 8); ctx.restore();
+    }
+
+    // Dynamic 3-beat synced subtitle bar at bottom
+    const sb = sl.subs, subTxt = sb[Math.min(sb.length - 1, Math.floor(pr * sb.length))];
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.94)'; ctx.fillRect(0, H - 90, W, 90);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)'; rr(100, H - 74, W - 200, 58, 16); ctx.fill();
+    ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '900 24px ' + FONT;
+    ctx.fillText(subTxt, W / 2, H - 36, W - 240);
+    ctx.textAlign = 'left';
+  }
+
+  window.__previewAt = (sec) => { drawFrame(Math.min(timeline.totalFrames - 1, Math.floor(sec * timeline.fps))); return cv.toDataURL('image/png'); };
+  window.__renderBatch = async (s, e) => { for (let f = s; f < e; f++) { drawFrame(f); const vf = new VideoFrame(cv, { timestamp: Math.round((f / timeline.fps) * 1e6), duration: Math.round((1 / timeline.fps) * 1e6) }); videoEncoder.encode(vf, { keyFrame: (f % (timeline.fps * 2) === 0) }); vf.close(); } };
+  window.__flushVideo = async () => { await videoEncoder.flush(); videoEncoder.close(); return { count: encodedVideoChunks.length, keyIndices, avcC: avcCBase64 }; };
+  window.__getVideoSlice = (s, e) => encodedVideoChunks.slice(s, e);
+})();
+</script>
+</body>
+</html>
