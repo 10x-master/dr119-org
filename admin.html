@@ -504,11 +504,11 @@
       </article>
     </section>
 
-    <!-- ===================== 4-2. 방문자 유입 카운터 및 상세 분석 (GA4·네이버 애널리틱스 벤치마킹) ===================== -->
+    <!-- ===================== 4-2. 방문자 유입 카운터 및 통합 분석 대시보드 (GA4·Plausible·Umami·Matomo 벤치마킹) ===================== -->
     <section id="tab-analytics" role="tabpanel" aria-labelledby="t-analytics" class="panel" hidden>
       <div class="panel-head">
-        <h1>방문자 유입 카운터 · 상세 트래픽 분석 <small style="font-size:0.84rem;font-weight:600;color:#64748b;">· PV/UV · 신규/재방문 · 시간대·일별 · QR·전환율</small></h1>
-        <div class="filters">
+        <h1>방문자 통합 분석 · 마케팅 관제 <small style="font-size:0.84rem;font-weight:600;color:#64748b;">· 순수 고객 필터 · 체류시간·이탈률 · PC/모바일 시간대 · 검색어·유튜브 골든타임</small></h1>
+        <div class="filters" style="flex-wrap:wrap;gap:8px;">
           <label>분석 기간
             <select id="an-range">
               <option value="TODAY">오늘 (KST)</option>
@@ -517,60 +517,99 @@
               <option value="ALL">전체 누적</option>
             </select>
           </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:0.84rem;color:#111111;cursor:pointer;">
+            <input type="checkbox" id="an-exclude-internal" checked style="width:auto;"> 내 방문·테스트 제외 (순수 고객만)
+          </label>
           <button type="button" class="btn primary" id="btn-an-refresh">실시간 새로고침</button>
+          <button type="button" class="btn" id="btn-an-copy-report">분석 보고서 복사</button>
           <button type="button" class="btn" id="btn-an-csv">분석 CSV 다운로드</button>
         </div>
       </div>
 
+      <div id="an-filter-notice" style="margin:0 0 14px;font-size:0.84rem;color:#555555;"></div>
+
       <div class="kpis" id="an-kpis"></div>
 
-      <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-bottom:18px;">
+      <!-- 자동 종합 분석 보고서 (Executive Insight Report) -->
+      <article class="card" style="margin-bottom:18px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <h2 style="margin:0;">자동 종합 분석 보고서 &amp; 유튜브·광고 골든타임 진단</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="https://analytics.google.com/" target="_blank" rel="noopener" class="btn small">GA4 상세 보기 ↗</a>
+            <a href="https://search.google.com/search-console" target="_blank" rel="noopener" class="btn small">구글 검색어 콘솔 ↗</a>
+            <a href="https://searchadvisor.naver.com/" target="_blank" rel="noopener" class="btn small">네이버 검색어 콘솔 ↗</a>
+          </div>
+        </div>
+        <div id="an-report-box" style="font-size:0.9rem;line-height:1.75;color:#111111;"></div>
+      </article>
+
+      <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:16px;margin-bottom:18px;">
         <article class="card">
           <h2>일별 방문 추이 (최근 14일 · KST)</h2>
-          <div id="an-daily-chart" style="display:flex;align-items:flex-end;gap:6px;height:170px;padding:12px 4px 4px;border-bottom:1px solid #e5e5e5;"></div>
+          <div id="an-daily-chart" style="display:flex;align-items:flex-end;gap:6px;height:175px;padding:12px 4px 4px;border-bottom:1px solid #e5e5e5;"></div>
         </article>
         <article class="card">
-          <h2>시간대별 유입 분포 (0시~23시 · KST)</h2>
-          <div id="an-hourly-chart" style="display:flex;align-items:flex-end;gap:3px;height:170px;padding:12px 4px 4px;border-bottom:1px solid #e5e5e5;"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <h2 style="margin:0;">시간대별 PC vs 모바일 유입 분포 (0시~23시 · KST)</h2>
+            <span style="font-size:0.76rem;color:#555555;">
+              <strong style="color:#ea1917;">■ 모바일</strong> &nbsp; <strong style="color:#111827;">■ PC</strong>
+            </span>
+          </div>
+          <div id="an-hourly-chart" style="display:flex;align-items:flex-end;gap:3px;height:175px;padding:12px 4px 4px;border-bottom:1px solid #e5e5e5;"></div>
+        </article>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-bottom:18px;">
+        <article class="card">
+          <h2>① 페이지별 방문 · 체류시간 · 이탈률 분석</h2>
+          <div class="table-wrap">
+            <table class="grid compact" id="an-pages-table">
+              <thead><tr><th>페이지</th><th class="num">PV</th><th class="num">UV</th><th class="num">평균 체류</th><th class="num">이탈률</th><th class="num">스크롤</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="card">
+          <h2>② 유입 채널(유튜브·네이버·구글·카카오) &amp; 기기 성과</h2>
+          <div class="table-wrap">
+            <table class="grid compact" id="an-ref-table">
+              <thead><tr><th>유입 채널</th><th class="num">방문(PV)</th><th class="num">모바일</th><th class="num">PC</th><th class="num">평균 체류</th><th class="num">비중</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
         </article>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;">
         <article class="card">
-          <h2>① 페이지별 방문 순위 (PV · 순방문자 UV · 점유율)</h2>
+          <h2>③ 유입 검색어 · 광고 캠페인(UTM) 키워드</h2>
+          <p class="hint" style="margin:0 0 10px;">검색 파라미터(<code>query</code>·<code>q</code>·<code>utm_term</code>) 및 광고 캠페인 유입을 자동 집계합니다. HTTPS로 비공개 처리된 자연 검색어는 위 구글·네이버 콘솔 버튼에서 전체 확인 가능합니다.</p>
           <div class="table-wrap">
-            <table class="grid compact" id="an-pages-table">
-              <thead><tr><th>페이지</th><th class="num">페이지뷰(PV)</th><th class="num">순방문자(UV)</th><th class="num">점유율</th></tr></thead>
+            <table class="grid compact" id="an-keyword-table">
+              <thead><tr><th>검색어 / 캠페인</th><th>유입 채널</th><th class="num">유입수</th><th class="num">비중</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
         </article>
         <article class="card">
-          <h2>② 유입 경로(Referrer) &amp; 기기 분석</h2>
+          <h2>④ QR · 영업 파트너 코드별 유입 및 실제 전환 성과</h2>
           <div class="table-wrap">
-            <table class="grid compact" id="an-ref-table">
-              <thead><tr><th>유입 채널</th><th class="num">방문(PV)</th><th class="num">모바일</th><th class="num">PC</th><th class="num">비중</th></tr></thead>
+            <table class="grid compact" id="an-agent-table">
+              <thead><tr><th>파트너 코드 (agent_id)</th><th class="num">QR 유입</th><th class="num">순방문자</th><th class="num">전환</th><th class="num">전환율</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
         </article>
       </div>
 
-      <article class="card" style="margin-bottom:18px;">
-        <h2>③ QR · 영업 파트너 코드별 유입 및 실제 전환 성과</h2>
-        <div class="table-wrap">
-          <table class="grid compact" id="an-agent-table">
-            <thead><tr><th>파트너 코드 (agent_id)</th><th class="num">QR 유입(PV)</th><th class="num">순방문자(UV)</th><th class="num">AS 접수 전환</th><th class="num">전환율</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </article>
-
       <article class="card">
-        <h2>④ 실시간 방문자 로그 (최신 40건)</h2>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+          <h2 style="margin:0;">⑤ 실시간 방문자 로그 (최신 50건 · 원클릭 내 방문 제외)</h2>
+          <button type="button" class="btn small" id="btn-an-reset-excluded">제외 목록 초기화</button>
+        </div>
         <div class="table-wrap">
           <table class="grid compact" id="an-log-table">
-            <thead><tr><th>방문시각(KST)</th><th>페이지</th><th>유입 채널</th><th>기기</th><th>QR 코드</th><th>방문자 ID</th></tr></thead>
+            <thead><tr><th>방문시각(KST)</th><th>페이지</th><th>유입 채널 · 검색어</th><th>기기</th><th class="num">체류</th><th>QR 코드</th><th>방문자 ID</th><th>필터</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>

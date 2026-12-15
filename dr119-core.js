@@ -2198,6 +2198,11 @@
       var path = (meta && meta.page_path) || (root.location.pathname || '/').split('/').pop() || 'index.html';
       if (/^admin\.html$/i.test(path)) return Promise.resolve(null);
 
+      // 관리자로 로그인한 기기·브라우저는 순수 고객 집계를 위해 자동 제외
+      try {
+        if (localStorage.getItem('dr119_exclude_admin') === '1') return Promise.resolve(null);
+      } catch (e) {}
+
       // 동일 페이지 10초 이내 중복 새로고침 방지
       try {
         var dedupKey = 'dr119_pv_last_' + path;
@@ -2215,21 +2220,55 @@
         }
       } catch (e) { vid = 'V' + Date.now().toString(36); }
 
+      var sid = '';
+      try {
+        sid = sessionStorage.getItem('dr119_sid') || '';
+        if (!sid) {
+          sid = 'S' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
+          sessionStorage.setItem('dr119_sid', sid);
+        }
+      } catch (e) { sid = 'S' + Date.now().toString(36); }
+
       var qs = new URLSearchParams(root.location.search || '');
       var attr = read(KEYS.ATTRIBUTION, null);
       var agentId = sanitizeAgentId(qs.get('agent_id') || qs.get('ref') || qs.get('sponsor') || (attr && attr.agent_id));
+      var utmSource = (qs.get('utm_source') || '').trim().slice(0, 32);
+      var utmCampaign = (qs.get('utm_campaign') || '').trim().slice(0, 40);
+      var kw = (qs.get('utm_term') || qs.get('query') || qs.get('q') || qs.get('n_query') || '').trim().slice(0, 48);
+
       var refRaw = (meta && meta.referrer !== undefined) ? meta.referrer : (typeof document !== 'undefined' ? (document.referrer || '') : '');
+      if (!kw && refRaw) {
+        try {
+          var ru = new URL(refRaw);
+          kw = (ru.searchParams.get('query') || ru.searchParams.get('q') || ru.searchParams.get('n_query') || ru.searchParams.get('search_query') || '').trim().slice(0, 48);
+        } catch (e) {}
+      }
+
       var refLabel = '직접 접속';
-      if (refRaw) {
+      if (utmSource) {
+        if (/youtube|yt/i.test(utmSource)) refLabel = '유튜브';
+        else if (/naver/i.test(utmSource)) refLabel = '네이버';
+        else if (/google/i.test(utmSource)) refLabel = '구글';
+        else if (/kakao/i.test(utmSource)) refLabel = '카카오톡/카카오';
+        else if (/email|mail|proposal/i.test(utmSource)) refLabel = '이메일·제안서';
+        else refLabel = utmSource;
+      } else if (refRaw) {
         if (/kakao/i.test(refRaw)) refLabel = '카카오톡/카카오';
         else if (/naver/i.test(refRaw)) refLabel = '네이버';
         else if (/google/i.test(refRaw)) refLabel = '구글';
         else if (/youtube|youtu\.be/i.test(refRaw)) refLabel = '유튜브';
+        else if (/daum\.net/i.test(refRaw)) refLabel = '다음';
         else if (/dr119\.org|10x-master\.github\.io/i.test(refRaw)) refLabel = '내부 이동';
         else {
           try { refLabel = new URL(refRaw).hostname; } catch (e) { refLabel = refRaw.slice(0, 40); }
         }
       }
+      var refMeta = [refLabel];
+      if (utmCampaign) refMeta.push('utm=' + utmCampaign.replace(/[|=]/g, ''));
+      if (kw) refMeta.push('kw=' + kw.replace(/[|=]/g, ''));
+      if (sid) refMeta.push('sid=' + sid);
+      var refPacked = refMeta.join('|');
+
       var ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
       var deviceType = /Mobi|Android|iPhone|iPad|iPod/i.test(ua) ? 'MOBILE' : 'DESKTOP';
 
@@ -2238,13 +2277,61 @@
         visitor_id: vid,
         page_path: path,
         agent_id: agentId,
-        referrer: refLabel,
+        referrer: refPacked,
         device_type: deviceType,
         created_at: new Date().toISOString()
       };
       var local = read('dr119_page_views', []);
       local.unshift(rec);
       write('dr119_page_views', local.slice(0, 300));
+
+      // 체류 시간(초) & 최대 스크롤 깊이(%) 추적 후 페이지 이탈 시 실서버 기록
+      try {
+        var enterAt = Date.now();
+        var maxScroll = 0;
+        var sentDwell = false;
+        var calcScroll = function () {
+          var docEl = document.documentElement || document.body;
+          var sh = Math.max(docEl.scrollHeight || 1, 1);
+          var pct = Math.min(100, Math.round(((window.scrollY + window.innerHeight) / sh) * 100));
+          if (pct > maxScroll) maxScroll = pct;
+        };
+        window.addEventListener('scroll', calcScroll, { passive: true });
+        calcScroll();
+        var flushDwell = function () {
+          if (sentDwell) return;
+          sentDwell = true;
+          var sec = Math.max(1, Math.min(3600, Math.round((Date.now() - enterAt) / 1000)));
+          var dwellRec = {
+            id: 'DW-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase(),
+            visitor_id: vid,
+            page_path: '__dwell:' + path,
+            agent_id: agentId,
+            referrer: refPacked + '|dwell=' + sec + '|scroll=' + maxScroll,
+            device_type: deviceType,
+            created_at: new Date().toISOString()
+          };
+          if (useRemoteDB()) {
+            try {
+              fetch(SUPABASE_URL + '/rest/v1/page_views', {
+                method: 'POST',
+                keepalive: true,
+                headers: {
+                  apikey: SUPABASE_ANON_KEY,
+                  Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+                  'Content-Type': 'application/json',
+                  Prefer: 'return=minimal'
+                },
+                body: JSON.stringify(dwellRec)
+              }).catch(function () {});
+            } catch (e) {}
+          }
+        };
+        window.addEventListener('pagehide', flushDwell);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'hidden') flushDwell();
+        });
+      } catch (e) {}
 
       if (useRemoteDB()) {
         return sbFetch('/rest/v1/page_views', {

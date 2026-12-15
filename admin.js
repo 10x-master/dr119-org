@@ -805,13 +805,106 @@
     'auction.html': '역경매·인테리어 견적 (auction.html)'
   };
 
+  // 관리자 로그인 기기 자동 방문 제외 등록
+  try {
+    localStorage.setItem('dr119_exclude_admin', '1');
+    var myVidInit = localStorage.getItem('dr119_vid') || '';
+    if (myVidInit) {
+      var savedEx = JSON.parse(localStorage.getItem('dr119_excluded_vids') || '[]');
+      if (Array.isArray(savedEx) && savedEx.indexOf(myVidInit) === -1) {
+        savedEx.push(myVidInit);
+        localStorage.setItem('dr119_excluded_vids', JSON.stringify(savedEx));
+      }
+    }
+  } catch (e) {}
+
+  function getExcludedVids() {
+    var list = [];
+    try {
+      var raw = JSON.parse(localStorage.getItem('dr119_excluded_vids') || '[]');
+      if (Array.isArray(raw)) list = raw;
+      var myVid = localStorage.getItem('dr119_vid') || '';
+      if (myVid && list.indexOf(myVid) === -1) list.push(myVid);
+    } catch (e) {}
+    return list;
+  }
+
+  function addExcludedVid(vid) {
+    if (!vid) return;
+    try {
+      var list = getExcludedVids();
+      if (list.indexOf(vid) === -1) list.push(vid);
+      localStorage.setItem('dr119_excluded_vids', JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  function parseRefMeta(refStr) {
+    var parts = String(refStr || '직접 접속').split('|');
+    var out = { channel: parts[0] || '직접 접속', utm: '', kw: '', sid: '', dwell: 0, scroll: 0 };
+    for (var i = 1; i < parts.length; i++) {
+      var kv = parts[i];
+      if (kv.indexOf('utm=') === 0) out.utm = kv.slice(4);
+      else if (kv.indexOf('kw=') === 0) out.kw = kv.slice(3);
+      else if (kv.indexOf('sid=') === 0) out.sid = kv.slice(4);
+      else if (kv.indexOf('dwell=') === 0) out.dwell = Number(kv.slice(6)) || 0;
+      else if (kv.indexOf('scroll=') === 0) out.scroll = Number(kv.slice(7)) || 0;
+    }
+    return out;
+  }
+
+  function fmtDwell(sec) {
+    if (!sec || sec <= 0) return '-';
+    sec = Math.round(sec);
+    if (sec < 60) return sec + '초';
+    return Math.floor(sec / 60) + '분 ' + (sec % 60) + '초';
+  }
+
+  var lastReportText = '';
+
   function renderAnalytics() {
     var kpiBox = $('#an-kpis');
     if (!kpiBox) return;
-    var allViews = state.pageViews || [];
+    var rawAll = state.pageViews || [];
     var todayKey = kstDateKey(new Date().toISOString());
 
-    // 상단 탭 배지: 오늘 방문 PV
+    // 체류(__dwell:) 레코드와 일반 페이지뷰 분리
+    var dwellList = [];
+    var allViewsRaw = [];
+    rawAll.forEach(function (v) {
+      var p = String(v.page_path || '');
+      if (p.indexOf('__dwell:') === 0) dwellList.push(v);
+      else allViewsRaw.push(v);
+    });
+
+    // 내 방문·테스트 트래픽 필터링
+    var exChk = $('#an-exclude-internal');
+    var excludeInternal = exChk ? exChk.checked : true;
+    var exVids = getExcludedVids();
+    var isInternalView = function (v) {
+      var vid = String(v.visitor_id || '');
+      var aid = String(v.agent_id || '').toUpperCase();
+      if (exVids.indexOf(vid) !== -1) return true;
+      if (/^TEST|^DR9571R8$|^VIRTUAL/i.test(aid)) return true;
+      return false;
+    };
+
+    var excludedCount = 0;
+    var allViews = allViewsRaw.filter(function (v) {
+      if (excludeInternal && isInternalView(v)) { excludedCount++; return false; }
+      return true;
+    });
+    var filteredDwell = dwellList.filter(function (v) {
+      if (excludeInternal && isInternalView(v)) return false;
+      return true;
+    });
+
+    var noticeEl = $('#an-filter-notice');
+    if (noticeEl) {
+      noticeEl.innerHTML = '이 기기(관리자 브라우저)는 앞으로 자동 제외됩니다 · 현재 제외된 내부/테스트 기록 <strong>' +
+        excludedCount + '건</strong> (수동 제외 ID ' + exVids.length + '개 · 아래 로그에서 <code>제외</code> 버튼으로 다른 기기도 즉시 제외 가능)';
+    }
+
+    // 상단 탭 배지: 오늘 순수 방문 PV
     var todayViews = allViews.filter(function (v) { return kstDateKey(v.created_at) === todayKey; });
     var badgePv = $('#badge-today-pv');
     if (badgePv) badgePv.textContent = String(todayViews.length);
@@ -825,20 +918,49 @@
       : (range === '30D' ? nowMs - 30 * 86400000 : 0));
 
     var views = cutoffMs ? allViews.filter(function (v) { return Date.parse(v.created_at) >= cutoffMs; }) : allViews.slice();
+    var dwells = cutoffMs ? filteredDwell.filter(function (v) { return Date.parse(v.created_at) >= cutoffMs; }) : filteredDwell.slice();
+
+    // 체류 시간 매핑 (visitor_id + page_path 기준 최신 체류)
+    var dwellByVidPage = {};
+    var totalDwellSum = 0;
+    var totalDwellCnt = 0;
+    var totalScrollSum = 0;
+    dwells.forEach(function (d) {
+      var m = parseRefMeta(d.referrer);
+      if (m.dwell > 0) {
+        var pg = String(d.page_path || '').replace(/^__dwell:/, '');
+        var key = (d.visitor_id || '') + '|' + pg;
+        if (!dwellByVidPage[key] || m.dwell > dwellByVidPage[key].dwell) {
+          dwellByVidPage[key] = { dwell: m.dwell, scroll: m.scroll, channel: m.channel };
+        }
+        totalDwellSum += m.dwell;
+        totalDwellCnt++;
+        totalScrollSum += m.scroll;
+      }
+    });
+    var avgDwellAll = totalDwellCnt ? Math.round(totalDwellSum / totalDwellCnt) : 0;
+    var avgScrollAll = totalDwellCnt ? Math.round(totalScrollSum / totalDwellCnt) : 0;
+
     var totalPV = views.length;
     var uvMap = {};
     var mobileCnt = 0;
+    var pcCnt = 0;
     var qrCnt = 0;
     views.forEach(function (v) {
       uvMap[v.visitor_id] = (uvMap[v.visitor_id] || 0) + 1;
-      if (v.device_type === 'MOBILE') mobileCnt++;
+      if (v.device_type === 'MOBILE') mobileCnt++; else pcCnt++;
       if (v.agent_id) qrCnt++;
     });
-    var totalUV = Object.keys(uvMap).length;
-    var returnUV = Object.keys(uvMap).filter(function (k) { return uvMap[k] >= 2; }).length;
+    var uvKeys = Object.keys(uvMap);
+    var totalUV = uvKeys.length;
+    var returnUV = uvKeys.filter(function (k) { return uvMap[k] >= 2; }).length;
+    var bounceUV = uvKeys.filter(function (k) { return uvMap[k] === 1; }).length;
+    var bounceRate = totalUV ? Math.round((bounceUV / totalUV) * 100) : 0;
     var returnPct = totalUV ? Math.round((returnUV / totalUV) * 100) : 0;
     var mobilePct = totalPV ? Math.round((mobileCnt / totalPV) * 100) : 0;
+    var pcPct = totalPV ? (100 - mobilePct) : 0;
     var qrPct = totalPV ? Math.round((qrCnt / totalPV) * 100) : 0;
+    var pvPerUv = totalUV ? (totalPV / totalUV).toFixed(1) : '0.0';
 
     // 전환 건수 (동일 기간 AS 접수 + 역경매 + 파트너 가입 + 탑소닉 상담)
     var inRange = function (arr) {
@@ -848,10 +970,10 @@
     var cvr = totalUV ? ((convCount / totalUV) * 100).toFixed(1) : '0.0';
 
     kpiBox.innerHTML =
-      '<div class="kpi accent"><div class="label">기간 페이지뷰 (PV)</div><div class="value">' + totalPV.toLocaleString('ko-KR') + '</div><div class="sub">오늘 ' + todayViews.length + '회 · 누적 ' + allViews.length + '회</div></div>' +
-      '<div class="kpi"><div class="label">순 방문자 (UV)</div><div class="value">' + totalUV.toLocaleString('ko-KR') + '명</div><div class="sub">재방문율 ' + returnPct + '% (' + returnUV + '명)</div></div>' +
-      '<div class="kpi"><div class="label">실제 전환율 (CVR)</div><div class="value">' + cvr + '%</div><div class="sub">접수·경매·가입·상담 ' + convCount + '건</div></div>' +
-      '<div class="kpi"><div class="label">QR·파트너 유입</div><div class="value">' + qrPct + '%</div><div class="sub">QR 유입 ' + qrCnt + '회 · 모바일 ' + mobilePct + '%</div></div>';
+      '<div class="kpi accent"><div class="label">순수 외부 방문자 (UV)</div><div class="value">' + totalUV.toLocaleString('ko-KR') + '명</div><div class="sub">재방문 ' + returnPct + '% · 1인당 ' + pvPerUv + '페이지</div></div>' +
+      '<div class="kpi"><div class="label">기간 페이지뷰 (PV)</div><div class="value">' + totalPV.toLocaleString('ko-KR') + '</div><div class="sub">오늘 ' + todayViews.length + '회 · 모바일 ' + mobilePct + '% / PC ' + pcPct + '%</div></div>' +
+      '<div class="kpi"><div class="label">평균 체류시간 / 스크롤</div><div class="value">' + fmtDwell(avgDwellAll) + '</div><div class="sub">' + (totalDwellCnt ? ('측정 ' + totalDwellCnt + '건 · 평균 스크롤 ' + avgScrollAll + '%') : '방문 이탈 시 자동 수집 시작됨') + '</div></div>' +
+      '<div class="kpi"><div class="label">단일페이지 이탈률</div><div class="value">' + bounceRate + '%</div><div class="sub">1페이지만 본 방문자 ' + bounceUV + '명 / 전환율 ' + cvr + '% (' + convCount + '건)</div></div>';
 
     // 1) 최근 14일 일별 바 차트
     var dailyEl = $('#an-daily-chart');
@@ -872,60 +994,101 @@
         var h = Math.max(4, Math.round((d.count / maxD) * 125));
         var isToday = d.key === todayKey;
         return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;">' +
-          '<span style="font-size:0.7rem;font-weight:800;color:' + (isToday ? '#a50034' : '#475569') + ';">' + (d.count || '') + '</span>' +
-          '<div title="' + d.key + ': ' + d.count + '회" style="width:100%;max-width:26px;height:' + h + 'px;background:' + (isToday ? '#a50034' : '#1e293b') + ';border-radius:4px 4px 0 0;"></div>' +
+          '<span style="font-size:0.7rem;font-weight:800;color:' + (isToday ? '#ea1917' : '#475569') + ';">' + (d.count || '') + '</span>' +
+          '<div title="' + d.key + ': ' + d.count + '회" style="width:100%;max-width:26px;height:' + h + 'px;background:' + (isToday ? '#ea1917' : '#111827') + ';border-radius:4px 4px 0 0;"></div>' +
           '<span style="font-size:0.65rem;color:#64748b;white-space:nowrap;">' + d.label + '</span>' +
         '</div>';
       }).join('');
     }
 
-    // 2) 시간대별(0~23시) 바 차트
+    // 2) 시간대별(0~23시) PC vs 모바일 스택 바 차트
+    var hrsMob = new Array(24).fill(0);
+    var hrsPc = new Array(24).fill(0);
+    views.forEach(function (v) {
+      var hr = kstHour(v.created_at);
+      if (v.device_type === 'MOBILE') hrsMob[hr]++; else hrsPc[hr]++;
+    });
+    var hrsTot = hrsMob.map(function (m, idx) { return m + hrsPc[idx]; });
     var hourlyEl = $('#an-hourly-chart');
     if (hourlyEl) {
-      var hrs = new Array(24).fill(0);
-      views.forEach(function (v) { hrs[kstHour(v.created_at)]++; });
-      var maxH = Math.max.apply(null, hrs.concat([1]));
-      hourlyEl.innerHTML = hrs.map(function (cnt, hr) {
-        var h = Math.max(3, Math.round((cnt / maxH) * 125));
+      var maxH = Math.max.apply(null, hrsTot.concat([1]));
+      hourlyEl.innerHTML = hrsTot.map(function (tot, hr) {
+        var mobH = tot ? Math.round((hrsMob[hr] / maxH) * 125) : 0;
+        var pcH = tot ? Math.round((hrsPc[hr] / maxH) * 125) : 0;
+        if (tot && mobH + pcH < 4) pcH = 4;
         return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;">' +
-          '<div title="' + hr + '시: ' + cnt + '회" style="width:100%;height:' + h + 'px;background:' + (cnt ? '#0f766e' : '#e2e8f0') + ';border-radius:3px 3px 0 0;"></div>' +
-          '<span style="font-size:0.62rem;color:#64748b;">' + (hr % 3 === 0 ? hr : '') + '</span>' +
+          '<div title="' + hr + '시: 총 ' + tot + '회 (모바일 ' + hrsMob[hr] + ' / PC ' + hrsPc[hr] + ')" style="width:100%;height:128px;display:flex;flex-direction:column;justify-content:flex-end;">' +
+            (mobH ? '<div style="width:100%;height:' + mobH + 'px;background:#ea1917;border-radius:3px 3px 0 0;"></div>' : '') +
+            (pcH ? '<div style="width:100%;height:' + pcH + 'px;background:#111827;' + (mobH ? '' : 'border-radius:3px 3px 0 0;') + '"></div>' : '') +
+            (!tot ? '<div style="width:100%;height:3px;background:#e5e7eb;"></div>' : '') +
+          '</div>' +
+          '<span style="font-size:0.62rem;color:#64748b;">' + (hr % 3 === 0 ? hr + '시' : '') + '</span>' +
         '</div>';
       }).join('');
     }
 
-    // 3) 페이지별 분석
+    // 3) 페이지별 분석 (PV, UV, 평균 체류, 이탈률, 스크롤)
     var pMap = {};
     views.forEach(function (v) {
       var p = v.page_path || 'index.html';
-      if (!pMap[p]) pMap[p] = { pv: 0, uvs: {} };
+      if (!pMap[p]) pMap[p] = { pv: 0, uvs: {}, bounceUvs: {}, dSum: 0, dCnt: 0, sSum: 0 };
       pMap[p].pv++;
       pMap[p].uvs[v.visitor_id] = true;
+      if (uvMap[v.visitor_id] === 1) pMap[p].bounceUvs[v.visitor_id] = true;
+      var dk = (v.visitor_id || '') + '|' + p;
+      if (dwellByVidPage[dk]) {
+        pMap[p].dSum += dwellByVidPage[dk].dwell;
+        pMap[p].sSum += dwellByVidPage[dk].scroll;
+        pMap[p].dCnt++;
+      }
     });
     var pRows = Object.keys(pMap).map(function (k) {
-      return { path: k, pv: pMap[k].pv, uv: Object.keys(pMap[k].uvs).length };
+      var uvN = Object.keys(pMap[k].uvs).length;
+      var bN = Object.keys(pMap[k].bounceUvs).length;
+      return {
+        path: k,
+        pv: pMap[k].pv,
+        uv: uvN,
+        avgDwell: pMap[k].dCnt ? Math.round(pMap[k].dSum / pMap[k].dCnt) : 0,
+        bounce: uvN ? Math.round((bN / uvN) * 100) : 0,
+        scroll: pMap[k].dCnt ? Math.round(pMap[k].sSum / pMap[k].dCnt) : 0
+      };
     }).sort(function (a, b) { return b.pv - a.pv; });
     var pTb = $('#an-pages-table tbody');
     if (pTb) {
       pTb.innerHTML = pRows.length ? pRows.map(function (r) {
-        var pct = totalPV ? Math.round((r.pv / totalPV) * 100) : 0;
         return '<tr><td><strong>' + esc(PAGE_LABEL_MAP[r.path] || r.path) + '</strong></td>' +
           '<td class="num"><strong>' + r.pv + '</strong></td>' +
           '<td class="num">' + r.uv + '</td>' +
-          '<td class="num">' + pct + '%</td></tr>';
-      }).join('') : '<tr><td colspan="4" class="empty">수집된 방문 기록이 없습니다.</td></tr>';
+          '<td class="num">' + fmtDwell(r.avgDwell) + '</td>' +
+          '<td class="num" style="color:' + (r.bounce >= 70 ? '#ea1917' : '#111111') + ';">' + r.bounce + '%</td>' +
+          '<td class="num">' + (r.scroll ? r.scroll + '%' : '-') + '</td></tr>';
+      }).join('') : '<tr><td colspan="6" class="empty">수집된 방문 기록이 없습니다.</td></tr>';
     }
 
-    // 4) 유입 채널(Referrer) 및 기기 분석
+    // 4) 유입 채널(Referrer) 및 기기·체류 분석 + 검색어/UTM 추출
     var rMap = {};
+    var kwMap = {};
     views.forEach(function (v) {
-      var r = v.referrer || '직접 접속';
-      if (!rMap[r]) rMap[r] = { pv: 0, mob: 0, pc: 0 };
-      rMap[r].pv++;
-      if (v.device_type === 'MOBILE') rMap[r].mob++; else rMap[r].pc++;
+      var m = parseRefMeta(v.referrer);
+      var ch = m.channel;
+      if (!rMap[ch]) rMap[ch] = { pv: 0, mob: 0, pc: 0, dSum: 0, dCnt: 0 };
+      rMap[ch].pv++;
+      if (v.device_type === 'MOBILE') rMap[ch].mob++; else rMap[ch].pc++;
+      var dk = (v.visitor_id || '') + '|' + (v.page_path || 'index.html');
+      if (dwellByVidPage[dk]) { rMap[ch].dSum += dwellByVidPage[dk].dwell; rMap[ch].dCnt++; }
+      var term = m.kw || m.utm;
+      if (term) {
+        var kk = term + '|' + ch;
+        if (!kwMap[kk]) kwMap[kk] = { term: term, channel: ch, count: 0 };
+        kwMap[kk].count++;
+      }
     });
     var rRows = Object.keys(rMap).map(function (k) {
-      return { ref: k, pv: rMap[k].pv, mob: rMap[k].mob, pc: rMap[k].pc };
+      return {
+        ref: k, pv: rMap[k].pv, mob: rMap[k].mob, pc: rMap[k].pc,
+        avgDwell: rMap[k].dCnt ? Math.round(rMap[k].dSum / rMap[k].dCnt) : 0
+      };
     }).sort(function (a, b) { return b.pv - a.pv; });
     var rTb = $('#an-ref-table tbody');
     if (rTb) {
@@ -935,8 +1098,19 @@
           '<td class="num"><strong>' + r.pv + '</strong></td>' +
           '<td class="num">' + r.mob + '</td>' +
           '<td class="num">' + r.pc + '</td>' +
+          '<td class="num">' + fmtDwell(r.avgDwell) + '</td>' +
           '<td class="num">' + pct + '%</td></tr>';
-      }).join('') : '<tr><td colspan="5" class="empty">유입 경로 데이터가 없습니다.</td></tr>';
+      }).join('') : '<tr><td colspan="6" class="empty">유입 경로 데이터가 없습니다.</td></tr>';
+    }
+
+    var kwRows = Object.keys(kwMap).map(function (k) { return kwMap[k]; }).sort(function (a, b) { return b.count - a.count; });
+    var kwTotal = kwRows.reduce(function (acc, x) { return acc + x.count; }, 0);
+    var kwTb = $('#an-keyword-table tbody');
+    if (kwTb) {
+      kwTb.innerHTML = kwRows.length ? kwRows.map(function (r) {
+        var pct = kwTotal ? Math.round((r.count / kwTotal) * 100) : 0;
+        return '<tr><td><strong>' + esc(r.term) + '</strong></td><td>' + esc(r.channel) + '</td><td class="num"><strong>' + r.count + '</strong></td><td class="num">' + pct + '%</td></tr>';
+      }).join('') : '<tr><td colspan="4" class="empty">아직 파라미터 검색어·UTM 유입이 없습니다. (유튜브·네이버 링크에 ?utm_source=youtube&amp;utm_term=키워드 사용 시 즉시 집계)</td></tr>';
     }
 
     // 5) QR/파트너 코드별 유입 & 전환
@@ -968,30 +1142,92 @@
       }).join('') : '<tr><td colspan="5" class="empty">QR 유입 데이터가 없습니다.</td></tr>';
     }
 
-    // 6) 실시간 방문 로그 (최신 40건)
+    // 6) 자동 종합 분석 보고서 생성
+    var peakHours = hrsTot.map(function (cnt, hr) { return { hr: hr, cnt: cnt, mob: hrsMob[hr], pc: hrsPc[hr] }; })
+      .filter(function (x) { return x.cnt > 0; })
+      .sort(function (a, b) { return b.cnt - a.cnt; })
+      .slice(0, 3);
+    var goldenStr = peakHours.length
+      ? peakHours.map(function (x) { return x.hr + '시(' + x.cnt + '회 · 모바일 ' + x.mob + '/PC ' + x.pc + ')'; }).join(', ')
+      : '데이터 누적 중 (권장 기본 골든타임: 오전 10~11시, 오후 2~4시, 밤 8~10시)';
+    var topCh = rRows.length ? (rRows[0].ref + ' (' + rRows[0].pv + '회)') : '집계 중';
+    var topPg = pRows.length ? ((PAGE_LABEL_MAP[pRows[0].path] || pRows[0].path) + ' (' + pRows[0].pv + '회)') : '집계 중';
+    var highBouncePg = pRows.filter(function (p) { return p.uv >= 2 && p.bounce >= 70; })[0];
+    var ytRecHr = peakHours.length ? Math.max(0, peakHours[0].hr - 1) + '시 ~ ' + peakHours[0].hr + '시' : '오후 2시 ~ 4시 / 저녁 7시 ~ 9시';
+
+    var reportLines = [
+      '• 순수 고객 요약 (' + range + '): 순 방문자 ' + totalUV + '명 · 페이지뷰 ' + totalPV + '회 (내부·테스트 ' + excludedCount + '건 제외) · 실제 문의 전환 ' + convCount + '건 (CVR ' + cvr + '%)',
+      '• 기기 비중: 모바일 ' + mobilePct + '% (' + mobileCnt + '회) vs PC ' + pcPct + '% (' + pcCnt + '회) — ' + (mobilePct >= 55 ? '모바일 중심이므로 세로형 쇼츠·카카오톡 링크 집중 권장' : 'PC 비중이 높아 상세페이지·제안서 다운로드(PDF) 전환 강화 권장'),
+      '• 유튜브·광고 추천 업로드 골든타임: ' + ytRecHr + ' (실제 트래픽 피크: ' + goldenStr + ')',
+      '• 최다 유입 채널 & 인기 페이지: ' + topCh + ' / ' + topPg,
+      '• 체류·이탈 진단: 평균 체류 ' + fmtDwell(avgDwellAll) + ' · 단일페이지 이탈률 ' + bounceRate + '%' + (highBouncePg ? (' — [개선 필요] "' + (PAGE_LABEL_MAP[highBouncePg.path] || highBouncePg.path) + '" 이탈률 ' + highBouncePg.bounce + '%로 상단 핵심 메시지·버튼 보강 권장') : ' — 양호')
+    ];
+    lastReportText = '[Dr.119 방문자 종합 분석 보고서 - ' + todayKey + ']\n' + reportLines.join('\n');
+    var reportBox = $('#an-report-box');
+    if (reportBox) {
+      reportBox.innerHTML = reportLines.map(function (line) {
+        return '<div style="padding:4px 0;border-bottom:1px solid #f1f5f9;">' + esc(line) + '</div>';
+      }).join('');
+    }
+
+    // 7) 실시간 방문 로그 (최신 50건 + 원클릭 내 방문 제외)
     var lTb = $('#an-log-table tbody');
     if (lTb) {
-      lTb.innerHTML = views.slice(0, 40).map(function (v) {
+      lTb.innerHTML = views.slice(0, 50).map(function (v) {
+        var m = parseRefMeta(v.referrer);
+        var dk = (v.visitor_id || '') + '|' + (v.page_path || 'index.html');
+        var dw = dwellByVidPage[dk] ? fmtDwell(dwellByVidPage[dk].dwell) : '-';
+        var chText = m.channel + (m.kw ? (' · #' + m.kw) : (m.utm ? (' · ' + m.utm) : ''));
         return '<tr>' +
           '<td>' + fmtDate(v.created_at) + '</td>' +
           '<td><strong>' + esc(v.page_path) + '</strong></td>' +
-          '<td>' + esc(v.referrer || '직접 접속') + '</td>' +
+          '<td>' + esc(chText) + '</td>' +
           '<td><span class="chip">' + esc(v.device_type || 'DESKTOP') + '</span></td>' +
+          '<td class="num">' + dw + '</td>' +
           '<td class="mono">' + (v.agent_id ? esc(v.agent_id) : '<span class="hint">-</span>') + '</td>' +
-          '<td class="mono hint">' + esc(String(v.visitor_id || '').slice(0, 10)) + '</td>' +
+          '<td class="mono hint">' + esc(String(v.visitor_id || '').slice(0, 12)) + '</td>' +
+          '<td><button type="button" class="btn small btn-ex-vid" data-vid="' + esc(v.visitor_id || '') + '">제외</button></td>' +
         '</tr>';
-      }).join('') || '<tr><td colspan="6" class="empty">실시간 방문 로그가 없습니다.</td></tr>';
+      }).join('') || '<tr><td colspan="8" class="empty">실시간 방문 로그가 없습니다.</td></tr>';
+      lTb.querySelectorAll('.btn-ex-vid').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var vid = btn.getAttribute('data-vid');
+          if (!vid) return;
+          addExcludedVid(vid);
+          renderAnalytics();
+          toast('방문자 ' + vid.slice(0, 10) + ' 기록을 내부/테스트 트래픽으로 영구 제외했습니다.');
+        });
+      });
     }
   }
 
   var anRangeSel = $('#an-range');
   if (anRangeSel) anRangeSel.addEventListener('change', renderAnalytics);
+  var anExChk = $('#an-exclude-internal');
+  if (anExChk) anExChk.addEventListener('change', renderAnalytics);
+  var anCopyBtn = $('#btn-an-copy-report');
+  if (anCopyBtn) {
+    anCopyBtn.addEventListener('click', function () {
+      if (!lastReportText) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastReportText).then(function () { toast('종합 분석 보고서를 클립보드에 복사했습니다.'); });
+      }
+    });
+  }
+  var anResetExBtn = $('#btn-an-reset-excluded');
+  if (anResetExBtn) {
+    anResetExBtn.addEventListener('click', function () {
+      try { localStorage.removeItem('dr119_excluded_vids'); } catch (e) {}
+      renderAnalytics();
+      toast('수동 제외 방문자 목록을 초기화했습니다.');
+    });
+  }
   var anRefreshBtn = $('#btn-an-refresh');
   if (anRefreshBtn) anRefreshBtn.addEventListener('click', function () { refresh(); toast('방문자 분석 데이터를 새로고침했습니다.'); });
   var anCsvBtn = $('#btn-an-csv');
   if (anCsvBtn) {
     anCsvBtn.addEventListener('click', function () {
-      var rows = [['방문시각', '페이지', '유입채널', '기기', 'QR코드', '방문자ID']].concat((state.pageViews || []).map(function (v) {
+      var rows = [['방문시각', '페이지', '유입채널/메타', '기기', 'QR코드', '방문자ID']].concat((state.pageViews || []).map(function (v) {
         return [v.created_at || '', v.page_path || '', v.referrer || '', v.device_type || '', v.agent_id || '', v.visitor_id || ''];
       }));
       var csv = '\uFEFF' + D.toCSV(rows);
