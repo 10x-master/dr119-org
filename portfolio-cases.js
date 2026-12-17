@@ -13,7 +13,7 @@ window.DR119_PORTFOLIO_CASES = [
     "category": "commercial",
     "tag": "업소용세척기",
     "date": "2024.11.25",
-    "image": "images/portfolio/cases/case-77.jpg"
+    "image": "images/portfolio/cases/case-77.jpg?v=20261217"
   },
   {
     "id": "CASE-76",
@@ -29,7 +29,7 @@ window.DR119_PORTFOLIO_CASES = [
     "category": "commercial",
     "tag": "업소용세척기",
     "date": "2024.11.25",
-    "image": "images/portfolio/cases/case-75.jpg"
+    "image": "images/portfolio/cases/case-75.jpg?v=20261217"
   },
   {
     "id": "CASE-74",
@@ -61,7 +61,7 @@ window.DR119_PORTFOLIO_CASES = [
     "category": "commercial",
     "tag": "업소용세척기",
     "date": "2024.09.04",
-    "image": "images/portfolio/cases/case-69.jpg"
+    "image": "images/portfolio/cases/case-69.jpg?v=20261217"
   },
   {
     "id": "CASE-68",
@@ -165,7 +165,7 @@ window.DR119_PORTFOLIO_CASES = [
     "category": "commercial",
     "tag": "업소용세척기",
     "date": "2024.05.27",
-    "image": "images/portfolio/cases/case-56.png"
+    "image": "images/portfolio/cases/case-56.png?v=20261217"
   },
   {
     "id": "CASE-55",
@@ -325,7 +325,7 @@ window.DR119_PORTFOLIO_CASES = [
     "category": "commercial",
     "tag": "업소용세척기",
     "date": "2023.11.24",
-    "image": "images/portfolio/cases/case-35.png"
+    "image": "images/portfolio/cases/case-35.png?v=20261217"
   },
   {
     "id": "CASE-34",
@@ -373,7 +373,7 @@ window.DR119_PORTFOLIO_CASES = [
     "category": "commercial",
     "tag": "업소용세척기",
     "date": "2023.09.04",
-    "image": "images/portfolio/cases/case-29.png"
+    "image": "images/portfolio/cases/case-29.png?v=20261217"
   },
   {
     "id": "CASE-28",
@@ -381,7 +381,7 @@ window.DR119_PORTFOLIO_CASES = [
     "category": "commercial",
     "tag": "업소용세척기",
     "date": "2023.08.28",
-    "image": "images/portfolio/cases/case-28.png"
+    "image": "images/portfolio/cases/case-28.png?v=20261217"
   },
   {
     "id": "CASE-27",
