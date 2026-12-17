@@ -21,14 +21,20 @@
   </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>초음파닥터119 파트너 전용 페이지</title>
-  <meta name="description" content="초음파닥터119 공식 파트너 전용 홈페이지 — 파트너 자체 판매 제품, 초음파 세척기 수리 부품, 모든 브랜드 수리 접수 및 주방설비 비교견적">
+  <title>초음파닥터119 공식 파트너 안내관</title>
+  <meta name="description" content="초음파닥터119 공식 파트너 전용 안내관 — 본사 소개 영상, 초음파 세척기 추천 제품, 수리용 핵심 부품, 모든 브랜드 수리 접수 및 주방설비 비교견적">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="초음파닥터119">
+  <meta property="og:title" content="초음파닥터119 공식 안내관 · 10초 수리·제품·부품 상담">
+  <meta property="og:description" content="모든 브랜드 초음파 세척기 실비 수리부터 추천 제품, 수리 부품, 주방설비 최저가 비교견적까지 본사 기술팀이 직접 안내합니다. 대표상담 1661-0783">
+  <meta property="og:image" content="https://www.dr119.org/images/dr119-limited-model.jpg">
   <link rel="icon" type="image/png" href="icons/favicon-32.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <style>
     :root {
       --ink: #111111;
-      --muted: #666666;
-      --line: #e5e5e5;
+      --muted: #6b7280;
+      --line: #e5e7eb;
       --red: #ea1917;
     }
     * { box-sizing: border-box; }
@@ -37,13 +43,14 @@
       padding: 0;
       background: #ffffff;
       color: var(--ink);
-      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
-      line-height: 1.7;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      line-height: 1.65;
       overflow-x: clip;
       max-width: 100%;
+      -webkit-font-smoothing: antialiased;
     }
     a { color: inherit; text-decoration: none; }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 
     header {
       background: #ffffff;
@@ -56,91 +63,152 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      min-height: 60px;
-      padding: 8px 0;
+      gap: 16px;
+      min-height: 64px;
       flex-wrap: wrap;
     }
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       font-weight: 900;
-      font-size: 1.02rem;
+      font-size: 1.08rem;
+      letter-spacing: -0.02em;
       white-space: nowrap;
     }
     .brand strong { color: var(--red); }
     .h-nav {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 24px;
       flex-wrap: wrap;
-      font-size: 0.86rem;
+      font-size: 0.9rem;
       font-weight: 700;
     }
     .h-nav a:hover { color: var(--red); }
+    .h-tel {
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: var(--red);
+      white-space: nowrap;
+    }
 
     .hero {
-      padding: 40px 0 32px;
+      padding: 52px 0 48px;
       background: #ffffff;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 40px;
+      align-items: center;
     }
     .hero-eyebrow {
       font-size: 0.84rem;
       font-weight: 800;
       color: var(--red);
-      margin: 0 0 8px;
+      margin: 0 0 10px;
+      letter-spacing: 0.01em;
     }
     .hero h1 {
-      font-size: clamp(1.5rem, 3.6vw, 2.2rem);
+      font-size: clamp(1.75rem, 3.4vw, 2.5rem);
       font-weight: 900;
-      letter-spacing: -0.02em;
-      margin: 0 0 12px;
-      line-height: 1.3;
+      letter-spacing: -0.03em;
+      margin: 0 0 14px;
+      line-height: 1.24;
     }
     .hero-intro {
       font-size: 1rem;
-      color: #333333;
-      margin: 0 0 20px;
-      max-width: 720px;
+      color: #374151;
+      margin: 0 0 24px;
       white-space: pre-line;
     }
-    .hero-contact {
+    .hero-cta-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 14px 22px;
-      font-size: 0.94rem;
-      font-weight: 800;
+      gap: 12px;
     }
-    .hero-contact a { text-decoration: underline; }
-    .hero-contact a.primary { color: var(--red); }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 46px;
+      padding: 0 24px;
+      background: var(--red);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 800;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 46px;
+      padding: 0 20px;
+      background: #ffffff;
+      color: var(--ink);
+      border: 1px solid var(--ink);
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .hero-video-wrap {
+      width: 100%;
+      background: #ffffff;
+    }
+    .hero-video-wrap video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      display: block;
+      background: #111111;
+    }
+    .hero-video-cap {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 8px 0 0;
+      font-weight: 600;
+    }
 
-    .sec { padding: 32px 0; border-top: 1px solid var(--line); background: #ffffff; }
+    .sec {
+      padding: 52px 0;
+      border-top: 1px solid var(--line);
+      background: #ffffff;
+    }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
     .sec h2 {
-      font-size: 1.28rem;
+      font-size: clamp(1.3rem, 2.2vw, 1.65rem);
       font-weight: 900;
       margin: 0 0 6px;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.025em;
     }
     .sec-sub {
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       color: var(--muted);
-      margin: 0 0 20px;
+      margin: 0;
     }
 
     .filter-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 16px;
-      margin-bottom: 20px;
-      font-size: 0.92rem;
+      gap: 20px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+      margin-bottom: 28px;
     }
     .filter-btn {
       background: #ffffff;
       border: none;
       padding: 4px 0;
       font-family: inherit;
-      font-size: 0.92rem;
+      font-size: 0.94rem;
       font-weight: 700;
       color: var(--muted);
       cursor: pointer;
@@ -149,19 +217,20 @@
       color: var(--ink);
       font-weight: 900;
       text-decoration: underline;
-      text-underline-offset: 6px;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 14px;
     }
 
     .catalog-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 28px 22px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 36px 24px;
     }
     .item-card {
       background: #ffffff;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
     .item-img {
       width: 100%;
@@ -169,38 +238,41 @@
       object-fit: cover;
       display: block;
       background: #ffffff;
+      margin-bottom: 6px;
     }
     .item-cat {
       font-size: 0.78rem;
       font-weight: 800;
       color: var(--red);
+      letter-spacing: 0.01em;
     }
     .item-cat.part { color: #0f766e; }
     .item-title {
-      font-size: 1.04rem;
+      font-size: 1.06rem;
       font-weight: 900;
       margin: 0;
       color: var(--ink);
+      line-height: 1.35;
     }
     .item-price {
-      font-size: 1.08rem;
+      font-size: 1.1rem;
       font-weight: 900;
       color: var(--ink);
     }
     .item-specs {
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       color: var(--muted);
       margin: 0;
     }
     .item-desc {
       font-size: 0.88rem;
-      color: #333333;
+      color: #374151;
       margin: 0;
       white-space: pre-line;
     }
     .item-action {
       margin-top: auto;
-      padding-top: 6px;
+      padding-top: 8px;
     }
     .btn-link {
       background: #ffffff;
@@ -211,35 +283,66 @@
       font-weight: 800;
       color: var(--red);
       text-decoration: underline;
+      text-underline-offset: 4px;
       cursor: pointer;
     }
 
     .service-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 22px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 28px 24px;
+      margin-top: 24px;
+    }
+    .service-item {
+      padding-top: 16px;
+      border-top: 2px solid var(--ink);
+      display: flex;
+      flex-direction: column;
     }
     .service-item h3 {
-      font-size: 1rem;
+      font-size: 1.02rem;
       font-weight: 900;
-      margin: 0 0 6px;
+      margin: 0 0 8px;
+      line-height: 1.35;
     }
     .service-item p {
       font-size: 0.88rem;
       color: var(--muted);
-      margin: 0 0 8px;
+      margin: 0 0 14px;
+      flex: 1;
     }
     .service-item a {
       font-size: 0.88rem;
       font-weight: 800;
-      color: var(--ink);
+      color: var(--red);
       text-decoration: underline;
+      text-underline-offset: 4px;
     }
 
-    .inq-form {
-      max-width: 560px;
+    .inq-wrap {
       display: grid;
-      gap: 14px;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 40px;
+      align-items: start;
+    }
+    .inq-info h2 { margin-top: 0; }
+    .inq-hq-line {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      font-size: 0.92rem;
+      color: #374151;
+    }
+    .inq-hq-line strong {
+      display: block;
+      font-size: 1.25rem;
+      color: var(--red);
+      font-weight: 900;
+      margin: 4px 0;
+    }
+    .inq-form {
+      display: grid;
+      gap: 16px;
     }
     .field label {
       display: block;
@@ -252,17 +355,18 @@
       width: 100%;
       padding: 10px 2px;
       border: none;
-      border-bottom: 1px solid #cccccc;
+      border-bottom: 1px solid #d1d5db;
       background: #ffffff;
       font-family: inherit;
-      font-size: 0.94rem;
+      font-size: 0.95rem;
       color: var(--ink);
       outline: none;
     }
     .field input:focus, .field textarea:focus { border-bottom-color: var(--ink); }
     .btn-submit {
       width: fit-content;
-      padding: 12px 28px;
+      height: 46px;
+      padding: 0 28px;
       background: var(--red);
       color: #ffffff;
       border: none;
@@ -276,18 +380,24 @@
 
     footer {
       border-top: 1px solid var(--line);
-      padding: 28px 0 48px;
+      padding: 32px 0 52px;
       font-size: 0.82rem;
       color: var(--muted);
       background: #ffffff;
     }
 
-    @media (max-width: 640px) {
-      .wrap { padding: 0 14px; }
-      .h-inner { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 0; }
-      .h-nav { gap: 8px 14px; font-size: 0.8rem; }
-      .hero { padding: 28px 0 24px; }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; gap: 28px; padding: 32px 0 36px; }
+      .catalog-grid { grid-template-columns: repeat(2, 1fr); }
+      .service-grid { grid-template-columns: repeat(2, 1fr); }
+      .inq-wrap { grid-template-columns: 1fr; gap: 24px; }
+    }
+    @media (max-width: 600px) {
+      .wrap { padding: 0 16px; }
+      .h-inner { min-height: 56px; padding: 8px 0; }
+      .h-nav { gap: 14px; font-size: 0.82rem; }
       .catalog-grid { grid-template-columns: 1fr; }
+      .service-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -296,54 +406,67 @@
   <header>
     <div class="wrap h-inner">
       <a id="nav-home" href="index.html" class="brand">
-        <img src="icons/dr119-mascot-icon.png" alt="초음파닥터119" width="26" height="26">
-        <span>초음파닥터<strong>119</strong> 파트너관</span>
+        <img src="icons/dr119-mascot-icon.png" alt="초음파닥터119" width="28" height="28">
+        <span>초음파닥터<strong>119</strong> 공식 안내관</span>
       </a>
-      <nav class="h-nav" aria-label="파트너 페이지 메뉴">
-        <a href="#catalog-sec">판매 제품·수리 부품</a>
-        <a href="#dr119-sec">초음파닥터119 서비스</a>
+      <nav class="h-nav" aria-label="공식 안내관 메뉴">
+        <a href="#catalog-sec">추천 제품·수리 부품</a>
+        <a href="#dr119-sec">본사 공식 서비스</a>
         <a href="#inquiry-sec">상담·주문 문의</a>
-        <a id="nav-manage" href="partner-hub.html#my-page-sec">내 페이지 관리</a>
       </nav>
+      <a href="tel:16610783" class="h-tel">본사 대표상담 1661-0783</a>
     </div>
   </header>
 
   <main class="wrap">
-    <!-- 소개자 프로필 영역 -->
-    <section class="hero">
-      <p class="hero-eyebrow" id="p-code-eyebrow">공식 영업 파트너 전용 페이지</p>
-      <h1 id="p-shop-title">초음파닥터119 공식 파트너</h1>
-      <p class="hero-intro" id="p-shop-intro">초음파 세척기 모든 브랜드 수리부터 자체 추천 제품, 수리용 핵심 부품, 주방설비 비교견적까지 담당 파트너가 직접 책임 안내해 드립니다.</p>
-      <div class="hero-contact">
-        <a id="p-phone-link" href="tel:1661-0783" class="primary">담당자 직통 전화: 1661-0783</a>
-        <a id="p-kakao-link" href="https://pf.kakao.com/_VpgeX/chat" target="_blank" rel="noopener" style="display:none;">담당자 카카오톡 상담</a>
-        <a href="#inquiry-sec">제품·부품 바로 문의하기</a>
+    <!-- 중앙 집중형 히어로 + 본사 공식 소개 영상 -->
+    <section class="hero" id="video-sec">
+      <div>
+        <p class="hero-eyebrow" id="p-code-eyebrow">초음파닥터119 공식 파트너 안내관</p>
+        <h1 id="p-shop-title">모든 초음파 세척기 수리부터<br>추천 제품·핵심 부품까지 한 번에</h1>
+        <p class="hero-intro" id="p-shop-intro">본사 중앙 기술지원팀과 공식 파트너가 함께 관리하는 전용 안내관입니다. 제조사·기종 무관 실비 수리, 핵심 수리 부품, 검증된 추천 제품 및 주방설비 최저가 비교견적을 바로 확인하세요.</p>
+        <div class="hero-cta-row">
+          <a id="p-phone-link" href="tel:16610783" class="btn-primary">본사 대표상담: 1661-0783</a>
+          <a id="p-kakao-link" href="https://pf.kakao.com/_VpgeX/chat" target="_blank" rel="noopener" class="btn-ghost">본사 카카오톡 상담</a>
+          <a href="#inquiry-sec" class="btn-ghost">제품·부품 문의</a>
+        </div>
+      </div>
+      <div class="hero-video-wrap">
+        <video controls playsinline preload="metadata" poster="images/dr119-limited-model.jpg">
+          <source src="shorts/dr119-longform-guide.mp4" type="video/mp4">
+          브라우저가 동영상 재생을 지원하지 않습니다.
+        </video>
+        <p class="hero-video-cap">초음파닥터119 공식 소개 영상 · 전국 출장/택배 실비 수리 및 한정 특가 안내</p>
       </div>
     </section>
 
-    <!-- 소개자 등록 제품 + 수리용 부품 카탈로그 -->
+    <!-- 추천 제품 + 수리용 부품 카탈로그 (본사 공식 품목 + 파트너 연결 카탈로그) -->
     <section class="sec" id="catalog-sec">
-      <h2>파트너 추천 제품 · 수리용 부품</h2>
-      <p class="sec-sub" id="catalog-sub">담당 파트너가 직접 등록한 판매 제품과 초음파 세척기 수리용 부품 목록입니다.</p>
+      <div class="sec-head">
+        <div>
+          <h2>추천 제품 · 수리용 핵심 부품</h2>
+          <p class="sec-sub" id="catalog-sub">본사 검수 추천 제품과 초음파 세척기 정품 수리 부품을 한눈에 비교하고 문의하세요.</p>
+        </div>
+      </div>
 
       <div class="filter-row" role="tablist" aria-label="카테고리 필터">
         <button type="button" class="filter-btn active" data-cat="ALL">전체 보기</button>
-        <button type="button" class="filter-btn" data-cat="PARTNER_PRODUCT">자체 판매 제품</button>
+        <button type="button" class="filter-btn" data-cat="PARTNER_PRODUCT">추천 제품</button>
         <button type="button" class="filter-btn" data-cat="REPAIR_PART">수리용 부품</button>
       </div>
 
       <div id="catalog-grid" class="catalog-grid">
-        <p style="color:#666666;font-size:0.92rem;">등록된 제품·부품을 불러오는 중입니다...</p>
+        <p style="color:#6b7280;font-size:0.92rem;">제품·부품 목록을 불러오는 중입니다...</p>
       </div>
     </section>
 
     <!-- 초음파닥터119 본사 공식 서비스 연동 (소개자 코드 자동 귀속) -->
     <section class="sec" id="dr119-sec">
-      <h2>초음파닥터119 공식 서비스 바로가기</h2>
-      <p class="sec-sub">아래 어떤 서비스를 이용하셔도 담당 파트너 코드가 자동 연결되어 우선 안내됩니다.</p>
+      <h2>초음파닥터119 본사 공식 서비스</h2>
+      <p class="sec-sub">아래 서비스를 이용하시면 본사 전문 엔지니어가 담당 파트너 코드와 함께 우선 안내해 드립니다.</p>
       <div class="service-grid">
         <div class="service-item">
-          <h3>모든 초음파 세척기 수리 접수</h3>
+          <h3>모든 초음파 세척기 수리</h3>
           <p>제조사·기종 무관 고장 진단, 진동자·발진기 수리, 전국 출장·택배 AS</p>
           <a id="svc-repair" href="index.html">10초 수리 접수하기 →</a>
         </div>
@@ -353,7 +476,7 @@
           <a id="svc-limited" href="event-limited.html">한정 모델 자세히 보기 →</a>
         </div>
         <div class="service-item">
-          <h3>하이엔드 포플 가정용 · 인테리어</h3>
+          <h3>하이엔드 포플 · 인테리어</h3>
           <p>초음파+버블+히팅 가정용 신제품 및 인테리어 사업자 특가 안내</p>
           <a id="svc-interior" href="interior-partner.html">포플·인테리어 안내 →</a>
         </div>
@@ -367,35 +490,44 @@
 
     <!-- 제품·부품 구매 및 상담 신청 폼 (Supabase 실서버 저장) -->
     <section class="sec" id="inquiry-sec">
-      <h2>제품 · 부품 구매 및 상담 신청</h2>
-      <p class="sec-sub">연락처를 남겨주시면 담당 파트너와 본사 기술팀이 신속히 안내해 드립니다.</p>
-      <form id="p-inq-form" class="inq-form">
-        <div class="field">
-          <label for="inq-item">문의 품목 (제품/부품명)</label>
-          <input type="text" id="inq-item" placeholder="예: 초음파 진동자 28kHz 부품 / 자체 판매 제품명" required>
+      <div class="inq-wrap">
+        <div class="inq-info">
+          <h2>제품 · 부품 구매 및 상담 신청</h2>
+          <p class="sec-sub">품목과 연락처를 남겨주시면 본사 기술상담팀(1661-0783)이 확인 즉시 신속히 연락드립니다.</p>
+          <div class="inq-hq-line">
+            본사 통합 상담센터 (전국 출장·부품 발송)
+            <strong>1661-0783</strong>
+            평일·토요일 상담 가능 · 파트너 코드 자동 연동 접수
+          </div>
         </div>
-        <div class="field">
-          <label for="inq-name">성함 / 상호</label>
-          <input type="text" id="inq-name" placeholder="예: 홍길동 (OO식당)" required>
-        </div>
-        <div class="field">
-          <label for="inq-phone">연락처</label>
-          <input type="tel" id="inq-phone" placeholder="예: 010-1234-5678" required>
-        </div>
-        <div class="field">
-          <label for="inq-memo">수량 · 요청사항</label>
-          <textarea id="inq-memo" rows="3" placeholder="필요한 수량, 모델 규격, 배송 지역 등을 남겨주세요."></textarea>
-        </div>
-        <button type="submit" class="btn-submit" id="btn-inq-submit">상담 · 구매 문의 접수</button>
-        <p id="inq-msg" aria-live="polite"></p>
-      </form>
+        <form id="p-inq-form" class="inq-form">
+          <div class="field">
+            <label for="inq-item">문의 품목 (제품/부품명)</label>
+            <input type="text" id="inq-item" placeholder="예: 초음파 진동자 28kHz 부품 / 오픈 한정 모델" required>
+          </div>
+          <div class="field">
+            <label for="inq-name">성함 / 상호</label>
+            <input type="text" id="inq-name" placeholder="예: 홍길동 (OO식당)" required>
+          </div>
+          <div class="field">
+            <label for="inq-phone">연락처</label>
+            <input type="tel" id="inq-phone" placeholder="예: 010-1234-5678" required>
+          </div>
+          <div class="field">
+            <label for="inq-memo">수량 · 요청사항</label>
+            <textarea id="inq-memo" rows="3" placeholder="필요한 수량, 모델 규격, 배송 지역 등을 남겨주세요."></textarea>
+          </div>
+          <button type="submit" class="btn-submit" id="btn-inq-submit">본사에 상담 · 구매 문의 접수</button>
+          <p id="inq-msg" aria-live="polite"></p>
+        </form>
+      </div>
     </section>
   </main>
 
   <footer>
     <div class="wrap">
-      운영주체: 중소기업사업전환지원단 (대표 최광웅 · 사업자등록번호 215-15-54010) · 대표상담: 1661-0783<br>
-      <a id="footer-apply" href="partner-apply.html" style="text-decoration:underline;color:#111111;font-weight:700;">나도 초음파닥터119 무료 영업 파트너 시작하기</a>
+      운영주체: 중소기업사업전환지원단 (대표 최광웅 · 사업자등록번호 215-15-54010) · 본사 대표상담: 1661-0783<br>
+      <a id="footer-apply" href="partner-apply.html" style="text-decoration:underline;color:#111111;font-weight:700;">초음파닥터119 무료 영업 파트너 신청하기</a>
     </div>
   </footer>
 
@@ -441,10 +573,46 @@
         document.getElementById('svc-interior').href = 'interior-partner.html' + qAgent;
         document.getElementById('svc-auction').href = 'auction.html' + qAgent;
         document.getElementById('footer-apply').href = 'partner-apply.html' + qSponsor;
-        document.getElementById('p-code-eyebrow').textContent = '공식 파트너 코드: ' + code;
+        document.getElementById('p-code-eyebrow').textContent = '초음파닥터119 공식 파트너 안내관 · 코드 ' + code;
       }
 
-      var allItems = [];
+      // 본사 중앙 관리 추천 제품 및 수리용 핵심 부품 (파트너 임의 수정 불가)
+      var OFFICIAL_CATALOG = [
+        {
+          category: 'PARTNER_PRODUCT',
+          name: '최신형 초음파세척기 Dr.119 한정 모델',
+          price: 3500000,
+          specs: '700·800·900·1200 규격 선택 · 설치비 포함 · 2년 무상 AS',
+          description: '강력한 고출력 초음파 세척력과 내구성을 갖춘 본사 공식 오픈 기념 특별 판매 모델입니다.',
+          image_url: 'images/dr119-limited-model.jpg'
+        },
+        {
+          category: 'PARTNER_PRODUCT',
+          name: '하이엔드 포플(POPLE) 가정용 초음파세척기',
+          price: 0,
+          specs: '초음파 + 미세 버블 + 히팅 3중 케어 · 싱크대 매립/인테리어용',
+          description: '식자재 잔류농약·기름때 세척부터 젖병·식기 살균까지 가정과 프리미엄 주방에 최적화되었습니다.',
+          image_url: 'images/topsonic-home-sink.jpg'
+        },
+        {
+          category: 'REPAIR_PART',
+          name: '고출력 초음파 진동자 (28kHz / 40kHz)',
+          price: 0,
+          specs: '국내·수입 모든 업소용 초음파 세척기 호환 · 정품 소자',
+          description: '세척력 저하 및 누수·단락 고장의 핵심 원인인 진동자를 정품 부품으로 실비 교체·공급합니다.',
+          image_url: 'images/03cho.png'
+        },
+        {
+          category: 'REPAIR_PART',
+          name: '디지털 초음파 발진기 보드 & 컨트롤러',
+          price: 0,
+          specs: '단종 브랜드 호환 개조 지원 · 출력 점검 및 택배/출장 교체',
+          description: '전원 불량, 출력 저하, 단종된 제조사의 발진기 모듈을 최신 디지털 보드로 안정적으로 복구합니다.',
+          image_url: 'images/cho02.png'
+        }
+      ];
+
+      var allItems = OFFICIAL_CATALOG.slice();
       var activeCat = 'ALL';
       var partnerObj = null;
 
@@ -460,22 +628,20 @@
           return it.category === activeCat;
         });
         if (!list.length) {
-          grid.innerHTML = '<p style="color:#666666;font-size:0.92rem;">아직 등록된 ' +
-            (activeCat === 'REPAIR_PART' ? '수리용 부품이' : (activeCat === 'PARTNER_PRODUCT' ? '자체 판매 제품이' : '제품·부품이')) +
-            ' 없습니다. 아래 초음파닥터119 공식 서비스나 상담 폼을 이용해 주세요.</p>';
+          grid.innerHTML = '<p style="color:#6b7280;font-size:0.92rem;">해당 카테고리에 등록된 품목이 없습니다.</p>';
           return;
         }
         grid.innerHTML = list.map(function (it) {
           var isPart = it.category === 'REPAIR_PART';
-          var catLabel = isPart ? '수리용 부품' : '파트너 판매 제품';
-          var priceTxt = Number(it.price || 0) > 0 ? (Number(it.price).toLocaleString('ko-KR') + '원') : '가격 문의';
+          var catLabel = isPart ? '수리용 부품' : '추천 제품';
+          var priceTxt = Number(it.price || 0) > 0 ? (Number(it.price).toLocaleString('ko-KR') + '원~') : '본사 상담 · 견적 문의';
           var imgSrc = it.image_url || 'icons/dr119-mascot-icon.png';
           return '<article class="item-card">' +
             '<img class="item-img" src="' + esc(imgSrc) + '" alt="' + esc(it.name) + '" onerror="this.src=\'icons/dr119-mascot-icon.png\'">' +
             '<div class="item-cat ' + (isPart ? 'part' : '') + '">' + catLabel + '</div>' +
             '<h3 class="item-title">' + esc(it.name) + '</h3>' +
             '<div class="item-price">' + esc(priceTxt) + '</div>' +
-            (it.specs ? '<p class="item-specs">규격/호환: ' + esc(it.specs) + '</p>' : '') +
+            (it.specs ? '<p class="item-specs">' + esc(it.specs) + '</p>' : '') +
             (it.description ? '<p class="item-desc">' + esc(it.description) + '</p>' : '') +
             '<div class="item-action">' +
               '<button type="button" class="btn-link btn-pick-item" data-name="' + esc('[' + catLabel + '] ' + it.name) + '">구매·부품 문의하기 →</button>' +
@@ -502,42 +668,26 @@
         });
       });
 
-      // 실서버 Supabase에서 파트너 프로필 + 등록 제품/수리 부품 조회
+      // 초기 공식 카탈로그 즉시 렌더링
+      renderCatalog();
+
+      // 실서버 Supabase에서 파트너 코드 확인 (고객 화면에는 본사 대표번호 1661-0783만 고정 노출)
       if (D && D.api && code) {
         D.api.getPartnerByCode(code).then(function (p) {
           partnerObj = p;
           if (p) {
-            var title = p.shop_title || ((p.name || '파트너') + ' 초음파·주방 전문관');
-            document.title = title + ' — 초음파닥터119';
-            document.getElementById('p-shop-title').textContent = title;
+            document.title = '초음파닥터119 공식 안내관 (' + code + ')';
             document.getElementById('p-code-eyebrow').textContent =
-              '공식 파트너 ' + (p.name || '') + ' · 코드 ' + code + (p.region ? (' · ' + p.region) : '');
-            if (p.shop_intro) {
-              document.getElementById('p-shop-intro').textContent = p.shop_intro;
-            }
-            var tel = p.shop_phone || (p.phone && p.phone !== '관리자 추후 등록' ? p.phone : '') || '1661-0783';
-            var phoneEl = document.getElementById('p-phone-link');
-            phoneEl.href = 'tel:' + tel.replace(/[^0-9+]/g, '');
-            phoneEl.textContent = '담당자 직통 전화: ' + tel;
-
-            if (p.shop_kakao && /^https?:\/\//i.test(p.shop_kakao)) {
-              var kEl = document.getElementById('p-kakao-link');
-              kEl.href = p.shop_kakao;
-              kEl.style.display = 'inline';
-            }
+              '초음파닥터119 공식 파트너 안내관 · 코드 ' + code + (p.region ? (' · ' + p.region) : '');
           }
         });
 
         D.api.getPartnerCatalog(code).then(function (items) {
-          allItems = Array.isArray(items) ? items : [];
-          renderCatalog();
-        }).catch(function () {
-          allItems = [];
-          renderCatalog();
-        });
-      } else {
-        document.getElementById('catalog-grid').innerHTML =
-          '<p style="color:#666666;font-size:0.92rem;">파트너 코드(?code=DR119-XXXX)가 지정되지 않았습니다. 파트너 허브에서 내 홈페이지 주소를 확인해 주세요.</p>';
+          if (Array.isArray(items) && items.length) {
+            allItems = items.concat(OFFICIAL_CATALOG);
+            renderCatalog();
+          }
+        }).catch(function () {});
       }
 
       // 제품·부품 문의 접수 → Supabase 실서버(topsonic_inquiries) 저장
@@ -570,7 +720,7 @@
           : Promise.resolve(payload);
 
         req.then(function () {
-          // 담당 영업 파트너에게 실시간 문자(LMS) 알림 발송
+          // 담당 영업 파트너에게 실시간 문자(LMS) 알림 발송 (백엔드 알림용)
           var partnerTel = (partnerObj && (partnerObj.shop_phone || partnerObj.phone)) ? String(partnerObj.shop_phone || partnerObj.phone).replace(/[^0-9]/g, '') : '';
           if (partnerTel.length >= 10 && D && D.api && typeof D.api.sendNotification === 'function') {
             D.api.sendNotification({
@@ -581,14 +731,14 @@
             }).catch(function () {});
           }
           msg.className = 'msg-ok';
-          msg.textContent = '✓ 문의가 정상 접수되었습니다. 담당 파트너(' + (code || '본사') + ')에게 알림이 전송되어 신속히 연락드리겠습니다.';
+          msg.textContent = '✓ 문의가 정상 접수되었습니다. 본사 상담센터(1661-0783)에서 신속히 연락드리겠습니다.';
           document.getElementById('p-inq-form').reset();
         }).catch(function (err) {
           msg.className = 'msg-err';
           msg.textContent = '접수 중 오류가 발생했습니다: ' + (err && err.message ? err.message : '다시 시도해 주세요.');
         }).finally(function () {
           btn.disabled = false;
-          btn.textContent = '상담 · 구매 문의 접수';
+          btn.textContent = '본사에 상담 · 구매 문의 접수';
         });
       });
     })();
